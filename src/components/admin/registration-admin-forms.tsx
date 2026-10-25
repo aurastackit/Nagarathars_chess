@@ -42,7 +42,7 @@ export function AdminNotesForm({
         className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-charcoal"
       />
       <div className="flex items-center gap-3">
-        <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        <Button type="submit" size="sm" variant="outline" disabled={pending} loading={pending}>
           {pending ? "Saving…" : "Save notes"}
         </Button>
         <Result state={state} />
@@ -87,6 +87,7 @@ export function DeleteRegistrationForm({
           size="sm"
           variant="dark"
           disabled={pending || typed.trim().toUpperCase() !== confirmText.toUpperCase()}
+          loading={pending}
           className="bg-red-700 hover:bg-red-800"
         >
           {pending ? "Deleting…" : "Delete registration"}

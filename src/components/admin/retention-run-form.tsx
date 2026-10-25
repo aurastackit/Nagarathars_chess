@@ -28,7 +28,7 @@ export function RetentionRunForm({ count, action }: { count: number; action: Act
         </span>
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        <Button type="submit" size="sm" variant="outline" disabled={pending} loading={pending}>
           {pending ? "Deleting…" : "Delete now"}
         </Button>
         {result}

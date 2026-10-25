@@ -217,6 +217,7 @@ export function RegistrationReviewPanel(props: Props) {
               type="submit"
               size="sm"
               disabled={pending || (needsReason && reason.trim().length < MIN_REASON)}
+              loading={pending}
               variant={DANGER.includes(chosen) ? "dark" : "primary"}
             >
               {pending ? "Saving…" : CONFIRM_LABEL[chosen]}

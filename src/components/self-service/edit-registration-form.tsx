@@ -109,7 +109,7 @@ export function EditRegistrationForm({
             </p>
           )}
           <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-card/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" disabled={submitting} loading={submitting}>
               {submitting ? "Sending…" : "Send for review"}
             </Button>
             <Link href="/my-registration" className={buttonClasses("outline")}>

@@ -296,7 +296,7 @@ export function RegistrationWizard({
               Back
             </Button>
             {isLastStep ? (
-              <Button type="submit" disabled={submitting || isAdvancing}>
+              <Button type="submit" disabled={submitting || isAdvancing} loading={submitting}>
                 {submitting
                   ? entryFee > 0
                     ? "Processing payment…"
@@ -306,7 +306,13 @@ export function RegistrationWizard({
                     : "Submit Registration"}
               </Button>
             ) : (
-              <Button type="button" variant="dark" onClick={goNext} disabled={isAdvancing}>
+              <Button
+                type="button"
+                variant="dark"
+                onClick={goNext}
+                disabled={isAdvancing}
+                loading={isAdvancing}
+              >
                 Next
               </Button>
             )}

@@ -82,7 +82,7 @@ export function ContactForm() {
         <Textarea id="message" name="message" rows={5} required />
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <Button type="submit" disabled={status === "submitting"}>
+      <Button type="submit" disabled={status === "submitting"} loading={status === "submitting"}>
         {status === "submitting" ? "Sending…" : "Send message"}
       </Button>
     </form>

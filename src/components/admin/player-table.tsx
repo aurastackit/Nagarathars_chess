@@ -241,7 +241,7 @@ export function PlayerTable({
               {ids.map((id) => (
                 <input key={id} type="hidden" name="ids" value={id} />
               ))}
-              <Button type="submit" size="sm" disabled={approving}>
+              <Button type="submit" size="sm" disabled={approving} loading={approving}>
                 {approving ? "Approving…" : "Approve"}
               </Button>
             </form>
@@ -507,7 +507,7 @@ export function PlayerTable({
               <p className="text-red-700">{changesState.message}</p>
             )}
             <div className="flex gap-2">
-              <Button type="submit" disabled={requesting}>
+              <Button type="submit" disabled={requesting} loading={requesting}>
                 {requesting ? "Sending…" : "Send request"}
               </Button>
               <Button type="button" variant="outline" onClick={() => setAsking(false)}>

@@ -151,6 +151,7 @@ export function RegistrationGate({
               <Button
                 type="button"
                 disabled={!checked || pending}
+                loading={pending}
                 aria-describedby={checked ? undefined : hintId}
                 onClick={accept}
               >

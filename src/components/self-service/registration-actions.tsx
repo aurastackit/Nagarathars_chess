@@ -120,6 +120,7 @@ export function WithdrawButton({
                 type="submit"
                 variant="dark"
                 disabled={busy || !understood || reason.trim().length < 3}
+                loading={busy}
                 className="flex-1 bg-red-700 hover:bg-red-800"
               >
                 {busy ? "Withdrawing…" : "Withdraw"}

@@ -93,7 +93,7 @@ export function PlayerSignIn() {
               {error}
             </p>
           )}
-          <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+          <Button type="submit" disabled={busy} loading={busy} className="w-full sm:w-auto">
             {busy ? "Sending…" : "Email me a code"}
           </Button>
         </form>

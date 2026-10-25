@@ -158,7 +158,7 @@ export function EmailVerifyButton({
               />
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
-            <Button type="submit" disabled={verifying} className="w-full">
+            <Button type="submit" disabled={verifying} loading={verifying} className="w-full">
               {verifying ? "Verifying…" : "Verify"}
             </Button>
             <button

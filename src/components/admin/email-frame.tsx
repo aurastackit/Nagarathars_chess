@@ -58,7 +58,7 @@ export function TestSendForm({
         placeholder="you@example.com"
         className={`${compact ? "w-56" : "w-72"} max-w-full rounded-md border border-border bg-card px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-charcoal`}
       />
-      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+      <Button type="submit" size="sm" variant="outline" disabled={pending} loading={pending}>
         {pending ? "Sending…" : label}
       </Button>
       {state?.message && (

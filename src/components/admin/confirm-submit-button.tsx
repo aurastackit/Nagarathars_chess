@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { PendingButton } from "@/components/pending-button";
 
 /** A submit button that asks first; cancelling stops the form from submitting. */
 export function ConfirmSubmitButton({
@@ -13,7 +14,7 @@ export function ConfirmSubmitButton({
   children: ReactNode;
 }) {
   return (
-    <button
+    <PendingButton
       type="submit"
       className={className}
       onClick={(e) => {
@@ -21,6 +22,6 @@ export function ConfirmSubmitButton({
       }}
     >
       {children}
-    </button>
+    </PendingButton>
   );
 }

@@ -205,7 +205,7 @@ export function TournamentForm({
           />,
           "One rule per line, formatted as Title|Details."
         )}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} loading={pending}>
           {pending ? "Saving…" : mode === "create" ? "Create tournament" : "Save changes"}
         </Button>
       </form>

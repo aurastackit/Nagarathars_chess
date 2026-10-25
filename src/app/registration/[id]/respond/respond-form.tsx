@@ -38,7 +38,12 @@ export function RespondForm({
           ? "If you can't make the new date, withdraw below. Your seat goes to someone else, and you'll get an email confirming it."
           : "Please confirm you'll play on the new date."}
       </p>
-      <Button type="submit" disabled={pending} variant={withdraw ? "dark" : "primary"}>
+      <Button
+        type="submit"
+        disabled={pending}
+        loading={pending}
+        variant={withdraw ? "dark" : "primary"}
+      >
         {pending ? "Saving…" : withdraw ? "Withdraw my registration" : "Yes, I'll be there"}
       </Button>
       {state && !state.ok && (

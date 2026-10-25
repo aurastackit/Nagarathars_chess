@@ -112,7 +112,12 @@ export function ClassWaitlistForm({
           {error}
         </p>
       )}
-      <Button type="submit" disabled={status === "submitting"} className="mt-4">
+      <Button
+        type="submit"
+        disabled={status === "submitting"}
+        loading={status === "submitting"}
+        className="mt-4"
+      >
         {status === "submitting" ? "Joining…" : "Get notified"}
       </Button>
     </form>

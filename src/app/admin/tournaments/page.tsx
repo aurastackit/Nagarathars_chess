@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Card, LinkButton, Badge } from "@/components/ui";
+import { PendingButton } from "@/components/pending-button";
 import { formatDateRange } from "@/lib/format";
 import { revalidatePath } from "next/cache";
 import { requireAdminPage } from "@/lib/require-admin";
@@ -116,12 +117,12 @@ export default async function AdminTournamentsPage() {
                     action={togglePublish.bind(null, t.id, t.status, t.title)}
                     className="inline"
                   >
-                    <button
+                    <PendingButton
                       type="submit"
-                      className="text-xs font-medium text-charcoal hover:underline"
+                      className="inline-flex items-center text-xs font-medium text-charcoal hover:underline disabled:opacity-60"
                     >
                       {t.status === "published" ? "Unpublish" : "Publish"}
-                    </button>
+                    </PendingButton>
                   </form>
                   <Link
                     href={`/admin/tournaments/${t.id}`}

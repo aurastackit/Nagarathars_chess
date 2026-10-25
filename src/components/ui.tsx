@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingButton } from "@/components/pending-button";
 import {
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
@@ -47,8 +48,13 @@ export function Button({
   variant = "primary",
   size = "md",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
-  return <button className={buttonClasses(variant, size, className)} {...props} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Show the spinner and disable the button. Submit buttons in server-action forms do this by themselves. */
+  loading?: boolean;
+}) {
+  return <PendingButton className={buttonClasses(variant, size, className)} {...props} />;
 }
 
 export function LinkButton({

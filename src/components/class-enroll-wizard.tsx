@@ -149,7 +149,7 @@ export function ClassEnrollWizard({ classSlug, level }: { classSlug: string; lev
               Next
             </Button>
           ) : (
-            <Button type="submit" size="sm" disabled={submitting}>
+            <Button type="submit" size="sm" disabled={submitting} loading={submitting}>
               {submitting ? "Sending…" : "Enroll interest"}
             </Button>
           )}

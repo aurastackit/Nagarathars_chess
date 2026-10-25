@@ -35,7 +35,7 @@ export function CreateAdminForm({ action }: { action: Action }) {
         />
       </div>
       <div className="flex items-center gap-3 sm:col-span-2">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} loading={pending}>
           {pending ? "Creating…" : "Create admin"}
         </Button>
         {state?.message && (

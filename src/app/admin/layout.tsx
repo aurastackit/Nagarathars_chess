@@ -4,6 +4,7 @@ import Link from "next/link";
 import { signOut } from "@/lib/auth";
 import { getAdminSession, isSuperAdmin } from "@/lib/require-admin";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { PendingButton } from "@/components/pending-button";
 import { isReadOnly } from "@/lib/read-only";
 
 // Admin pages are per-request (session, live data), never cached.
@@ -74,12 +75,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               await signOut({ redirectTo: "/admin/login" });
             }}
           >
-            <button
+            <PendingButton
               type="submit"
-              className="whitespace-nowrap font-medium text-charcoal/70 hover:text-charcoal"
+              className="inline-flex items-center whitespace-nowrap font-medium text-charcoal/70 hover:text-charcoal disabled:opacity-60"
             >
               Sign out
-            </button>
+            </PendingButton>
           </form>
         </div>
         <div className="w-full pb-1">

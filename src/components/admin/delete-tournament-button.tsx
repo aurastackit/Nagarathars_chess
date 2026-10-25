@@ -76,6 +76,7 @@ export function DeleteTournamentButton({
                   type="submit"
                   variant="dark"
                   disabled={pending || typed.trim() !== title.trim()}
+                  loading={pending}
                   className="!bg-red-700 hover:!bg-red-800"
                 >
                   {pending ? "Deleting…" : "Delete permanently"}
