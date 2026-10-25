@@ -30,7 +30,6 @@ export function RegistrationGate({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [checked, setChecked] = useState(false);
-  const [cookiesBlocked, setCookiesBlocked] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const checkboxId = useId();
@@ -75,12 +74,8 @@ export function RegistrationGate({
     const name = registrationAckCookie(slug);
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `${name}=1; Path=/tournaments/${slug}; SameSite=Lax${secure}`;
-    // RegistrationFlow reads this cookie to skip the notice next time, so say so
-    // if the browser refused it rather than bouncing the player straight back here.
-    if (!document.cookie.includes(`${name}=1`)) {
-      setCookiesBlocked(true);
-      return;
-    }
+    // The cookie only saves the player from seeing the notice again later. If the
+    // browser refuses it, onAccepted still keeps it closed for this visit.
     onAccepted();
     // Drop ?notice from the URL and land on the form.
     startTransition(() => router.replace(`/tournaments/${slug}#register`));
@@ -167,12 +162,6 @@ export function RegistrationGate({
                 </p>
               )}
             </div>
-            {cookiesBlocked && (
-              <p role="alert" className="text-sm text-red-600">
-                Your browser is blocking cookies, so the page can&apos;t be opened. Please allow
-                cookies for this site and try again.
-              </p>
-            )}
           </div>
         </div>
       </div>

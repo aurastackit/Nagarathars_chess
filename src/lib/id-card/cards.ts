@@ -4,12 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { getObjectBytes, putObjectBytes } from "@/lib/s3";
 import { absoluteUrl } from "@/lib/site";
 import { normalizeStatus } from "@/lib/registration-status";
-import { eventLine, maskMobile } from "./layout";
+import { eventLine } from "./layout";
 import { renderIdCardPdf, renderIdCardSheetPdf, type IdCardData } from "./pdf";
 import { newVerifyToken } from "./verify-token";
 
 /** Bump when the card design changes, so every cached PDF is regenerated. */
-const TEMPLATE_VERSION = 1;
+const TEMPLATE_VERSION = 2;
 
 /** Most cards one sheet request will render. */
 export const MAX_SHEET_CARDS = 100;
@@ -62,6 +62,17 @@ async function loadPhoto(registrationId: string, key: string | null, legacy: str
 }
 
 /**
+ * The card's date of birth. Registrations from before the full date was collected
+ * hold 1 January of the birth year, which would print a wrong day, so those show
+ * only the year.
+ */
+function formatDob(dob: Date | null) {
+  if (!dob) return null;
+  const iso = dob.toISOString().slice(0, 10);
+  return iso.endsWith("-01-01") ? iso.slice(0, 4) : iso;
+}
+
+/**
  * Card data for the confirmed registrations among `ids` (others are left out),
  * in registration-number order. Photos come from the private S3 bucket.
  */
@@ -81,9 +92,10 @@ export async function loadIdCards(ids: string[]) {
         fullName: r.fullName,
         category: r.ageCategory,
         gender: r.gender,
-        birthYear: r.dob ? r.dob.getUTCFullYear() : null,
-        native: r.native,
-        mobileMasked: maskMobile(r.phone),
+        dob: formatDob(r.dob),
+        mobile: r.phone.replace(/\D/g, "").slice(-10),
+        // The city, or the native place when no city was given.
+        city: r.city?.trim() || r.native?.trim() || null,
         eventLine: eventLine(r.tournament.startDate, r.tournament.endDate, r.tournament.city),
         photo,
         verifyUrl: absoluteUrl(`/verify/${token}`),

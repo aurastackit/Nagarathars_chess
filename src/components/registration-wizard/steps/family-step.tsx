@@ -25,18 +25,16 @@ export function FamilyStep() {
         maxLength={80}
       />
       <TextField
-        label="Father side grandparents name"
+        label="Father side grandparents name (optional)"
         registration={register("fatherGrandparents")}
         error={errors.fatherGrandparents}
-        required
         maxLength={120}
         placeholder="Eg: Grandfather / Grandmother"
       />
       <TextField
-        label="Mother side grandparents name"
+        label="Mother side grandparents name (optional)"
         registration={register("motherGrandparents")}
         error={errors.motherGrandparents}
-        required
         maxLength={120}
         placeholder="Eg: Grandfather / Grandmother"
       />

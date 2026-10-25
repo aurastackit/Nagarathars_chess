@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { signOut } from "@/lib/auth";
-import { getAdminSession } from "@/lib/require-admin";
+import { getAdminSession, isSuperAdmin } from "@/lib/require-admin";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { isReadOnly } from "@/lib/read-only";
 
@@ -16,11 +16,11 @@ export const metadata: Metadata = {
 /** Compact admin header; the public header, announcement bar and footer are hidden here (PublicOnly). */
 function AdminHeader({ children }: { children?: React.ReactNode }) {
   return (
-    <header className="bg-charcoal text-background">
+    <header className="border-b border-border bg-card text-charcoal">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-3 pb-2">
         <Link href="/admin" className="flex items-center gap-3">
           <Image
-            src="/brand/lockup-compact-dark.svg"
+            src="/brand/lockup-compact.svg"
             alt="Nagarathar's Chess Championship"
             width={115}
             height={30}
@@ -55,8 +55,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <AdminHeader>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/" className="whitespace-nowrap text-background/70 hover:text-background">
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm">
+          {/* Who is signed in, so it's clear which account is using the admin area. */}
+          <span className="flex min-w-0 items-center gap-2" title={session.user?.email ?? ""}>
+            <span className="rounded bg-charcoal/10 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-charcoal">
+              {isSuperAdmin(session) ? "Super user" : "Admin"}
+            </span>
+            <span className="max-w-[16rem] truncate font-medium text-charcoal">
+              {session.user?.email}
+            </span>
+          </span>
+          <Link href="/" className="whitespace-nowrap text-charcoal/70 hover:text-charcoal">
             View site ↗
           </Link>
           <form
@@ -67,14 +76,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           >
             <button
               type="submit"
-              className="whitespace-nowrap font-medium text-background/70 hover:text-background"
+              className="whitespace-nowrap font-medium text-charcoal/70 hover:text-charcoal"
             >
               Sign out
             </button>
           </form>
         </div>
         <div className="w-full pb-1">
-          <AdminNav />
+          <AdminNav isSuper={isSuperAdmin(session)} />
         </div>
       </AdminHeader>
       {isReadOnly() && (

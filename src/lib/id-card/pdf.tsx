@@ -44,9 +44,11 @@ export type IdCardData = {
   /** under_11 | 11_to_18 | above_19 */
   category: string | null;
   gender: string | null;
-  birthYear: number | null;
-  native: string | null;
-  mobileMasked: string;
+  /** YYYY-MM-DD, or just the year for older registrations that only had one. */
+  dob: string | null;
+  /** Full 10-digit mobile number, not masked. */
+  mobile: string;
+  city: string | null;
   /** Date and city under the logo, e.g. "27 Dec 2026 · Chennai" (the logo already names the event). */
   eventLine: string;
   photo: { data: Buffer; format: "jpg" | "png" } | null;
@@ -71,8 +73,11 @@ const TILES = tilePath(CARD_W, CARD_H);
 type LogoShape = (typeof LOGO.shapes)[number];
 
 function LogoShapeEl({ s }: { s: LogoShape }) {
-  if (s.type === "path") return <Path d={s.d} fill={s.fill} fillRule="evenodd" />;
-  return <Rect x={s.x} y={s.y} width={s.width} height={s.height} rx={s.rx} fill={s.fill} />;
+  return (
+    <G transform={s.transform || undefined}>
+      <Path d={s.d} fill={s.fill} fillRule="evenodd" />
+    </G>
+  );
 }
 
 /** The full logo (symbol + wordmark) as vector paths. */
@@ -133,18 +138,20 @@ function Silhouette({ size }: { size: number }) {
   );
 }
 
-const PHOTO = 66;
-const RING = 2.2; // gap + ring around the photo
+const PHOTO = 72;
+const RING = 2.4; // gap + ring around the photo
 const LABEL = {
   fontFamily: FONT,
-  fontSize: 4.6,
+  fontSize: 5,
   fontWeight: 600,
   color: BRAND.muted,
-  letterSpacing: 0.35,
 } as const;
-/** Room for a detail value: rows block minus the label column and a small gap before the QR. */
-const VALUE_W = CARD_W - 18 - 36 - 34 - 3;
-const VALUE = { fontFamily: FONT, fontSize: 6.2, fontWeight: 600, color: BRAND.ink } as const;
+/** Label column of the detail rows, and the room left for a value beside the QR. */
+const LABEL_W = 40;
+const ROWS_W = CARD_W - 16 - 34;
+const VALUE_W = ROWS_W - LABEL_W;
+const VALUE = { fontFamily: FONT, fontSize: 6.4, fontWeight: 700, color: BRAND.ink } as const;
+const FOOTER_H = 24;
 
 /** One card face, CARD_W × CARD_H, positioned by its parent. */
 function CardFace({ c }: { c: IdCardData }) {
@@ -153,12 +160,13 @@ function CardFace({ c }: { c: IdCardData }) {
     label: "Open",
     color: BRAND.goldInk,
   };
+  const gender = c.gender ? c.gender[0].toUpperCase() + c.gender.slice(1) : "—";
   const rows: [string, string][] = [
-    ["GENDER", c.gender ? c.gender[0].toUpperCase() + c.gender.slice(1) : "—"],
-    ["BIRTH YEAR", c.birthYear ? String(c.birthYear) : "—"],
-    ["NATIVE", c.native || "—"],
-    ["MOBILE", c.mobileMasked],
+    ["Gender / DOB", `${gender} / ${c.dob ?? "—"}`],
+    ["Mobile", c.mobile || "—"],
+    ["City", c.city || "—"],
   ];
+  const playerId = fitLine(`PLAYER ID #${c.registrationNo}`, CARD_W - 14, 10, 6);
   return (
     <View
       style={{ width: CARD_W, height: CARD_H, backgroundColor: BRAND.card, position: "relative" }}
@@ -176,8 +184,8 @@ function CardFace({ c }: { c: IdCardData }) {
         />
       </Svg>
 
-      <View style={{ position: "absolute", top: 7, left: 0, width: CARD_W, alignItems: "center" }}>
-        <Logo width={38} />
+      <View style={{ position: "absolute", top: 8, left: 0, width: CARD_W, alignItems: "center" }}>
+        <Logo width={132} />
         <Text
           style={{
             marginTop: 3,
@@ -185,7 +193,7 @@ function CardFace({ c }: { c: IdCardData }) {
             fontWeight: 600,
             fontSize: 5,
             letterSpacing: 0.45,
-            color: BRAND.ink,
+            color: BRAND.muted,
             textAlign: "center",
           }}
         >
@@ -193,7 +201,7 @@ function CardFace({ c }: { c: IdCardData }) {
         </Text>
       </View>
 
-      {/* Photo with a thin gold ring; face-centred crop (top-weighted, as passport photos are). */}
+      {/* Photo in a dark ring; face-centred crop (top-weighted, as passport photos are). */}
       <View
         style={{
           position: "absolute",
@@ -202,8 +210,8 @@ function CardFace({ c }: { c: IdCardData }) {
           width: PHOTO + 2 * RING,
           height: PHOTO + 2 * RING,
           borderRadius: (PHOTO + 2 * RING) / 2,
-          borderWidth: 1,
-          borderColor: BRAND.gold,
+          borderWidth: 1.6,
+          borderColor: BRAND.ink,
           backgroundColor: "#ffffff",
           alignItems: "center",
           justifyContent: "center",
@@ -238,7 +246,7 @@ function CardFace({ c }: { c: IdCardData }) {
       <View
         style={{
           position: "absolute",
-          top: 134,
+          top: 143,
           left: 9,
           width: CARD_W - 18,
           height: 27,
@@ -263,67 +271,50 @@ function CardFace({ c }: { c: IdCardData }) {
         ))}
       </View>
 
+      {/* Category in the brand orange, with a short rule under it. */}
       <View
-        style={{ position: "absolute", top: 163, left: 0, width: CARD_W, alignItems: "center" }}
+        style={{ position: "absolute", top: 170, left: 0, width: CARD_W, alignItems: "center" }}
       >
-        <View
+        <Text
           style={{
-            backgroundColor: category.color,
-            borderRadius: 6,
-            paddingHorizontal: 8,
-            paddingVertical: 2,
+            fontFamily: FONT,
+            fontWeight: 700,
+            fontSize: 8,
+            letterSpacing: 0.2,
+            color: BRAND.orange,
           }}
         >
-          <Text
-            style={{
-              fontFamily: FONT,
-              fontWeight: 700,
-              fontSize: 6.2,
-              color: "#ffffff",
-              letterSpacing: 0.4,
-            }}
-          >
-            {category.label.toUpperCase()}
-          </Text>
-        </View>
+          {category.label}
+        </Text>
+        <View style={{ marginTop: 3, width: 56, height: 1.2, backgroundColor: BRAND.orange }} />
       </View>
 
-      <View
-        style={{ position: "absolute", top: 179, left: 9, width: CARD_W - 18 - 36, height: 30 }}
-      >
-        {rows.map(([label, value], i) => (
-          <View
-            key={label}
-            style={{
-              position: "absolute",
-              top: i * 7.6,
-              left: 0,
-              width: CARD_W - 18 - 36,
-              height: 7.6,
-            }}
-          >
-            <Text style={{ ...LABEL, position: "absolute", top: 1.2, left: 0 }}>{label}</Text>
-            {(() => {
-              const fit = fitLine(value, VALUE_W);
-              return (
-                <Text
-                  style={{
-                    ...VALUE,
-                    fontSize: fit.size,
-                    position: "absolute",
-                    top: (6.2 - fit.size) / 2,
-                    left: 34,
-                  }}
-                >
-                  {fit.text}
-                </Text>
-              );
-            })()}
-          </View>
-        ))}
+      <View style={{ position: "absolute", top: 190, left: 8, width: ROWS_W, height: 26 }}>
+        {rows.map(([label, value], i) => {
+          const fit = fitLine(value, VALUE_W, 6.4, 4.6);
+          return (
+            <View
+              key={label}
+              style={{ position: "absolute", top: i * 8.6, left: 0, width: ROWS_W, height: 8.6 }}
+            >
+              <Text style={{ ...LABEL, position: "absolute", top: 0.8, left: 0 }}>{label}</Text>
+              <Text
+                style={{
+                  ...VALUE,
+                  fontSize: fit.size,
+                  position: "absolute",
+                  top: (6.4 - fit.size) / 2,
+                  left: LABEL_W,
+                }}
+              >
+                {fit.text}
+              </Text>
+            </View>
+          );
+        })}
       </View>
-      <View style={{ position: "absolute", top: 177, right: 8 }}>
-        <Qr url={c.verifyUrl} size={32} />
+      <View style={{ position: "absolute", top: 188, right: 7 }}>
+        <Qr url={c.verifyUrl} size={30} />
       </View>
 
       <View
@@ -332,9 +323,8 @@ function CardFace({ c }: { c: IdCardData }) {
           bottom: 0,
           left: 0,
           width: CARD_W,
-          height: 30,
+          height: FOOTER_H,
           backgroundColor: BRAND.orange,
-          flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -342,25 +332,13 @@ function CardFace({ c }: { c: IdCardData }) {
         <Text
           style={{
             fontFamily: FONT,
-            fontWeight: 600,
-            fontSize: 6,
-            letterSpacing: 0.9,
-            color: "#ffffff",
-            marginRight: 6,
-          }}
-        >
-          REG NO
-        </Text>
-        <Text
-          style={{
-            fontFamily: FONT,
             fontWeight: 700,
-            fontSize: 12,
+            fontSize: playerId.size,
             letterSpacing: 0.3,
             color: "#ffffff",
           }}
         >
-          {c.registrationNo}
+          {playerId.text}
         </Text>
       </View>
     </View>

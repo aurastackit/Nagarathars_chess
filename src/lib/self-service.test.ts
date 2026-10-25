@@ -75,7 +75,7 @@ test("fields needing attention, from the organisers' note", () => {
   ]);
   assert.deepEqual(
     new Set(fieldsNeedingAttention("The year of birth on the form doesn't match the age proof.")),
-    new Set(["ageProofType", "ageProofKey", "birthYear"])
+    new Set(["ageProofType", "ageProofKey", "dob"])
   );
   assert.deepEqual(fieldsNeedingAttention("Please add your kovil and pirivu."), [
     "kovil",
@@ -124,7 +124,7 @@ test("a stored registration becomes the update form's values", () => {
     guardianConsent: true,
   });
   assert.equal(v.phone, "9876543210");
-  assert.equal(v.birthYear, "2014");
+  assert.equal(v.dob, "2014-01-01");
   assert.equal(v.rating, "1450");
   assert.equal(v.address, "");
   assert.equal(v.ageProofType, "", "unknown types are cleared so the form asks again");

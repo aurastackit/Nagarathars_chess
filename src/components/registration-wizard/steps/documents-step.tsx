@@ -54,9 +54,10 @@ export function DocumentsStep({
     [photoPreview]
   );
 
-  const birthYear = Number(watch("birthYear"));
+  const birthYear = Number((watch("dob") ?? "").slice(0, 4));
   const isMinor = Number.isInteger(birthYear) && birthYear > 0 ? mightBeMinor(birthYear) : false;
 
+  const ageProofType = watch("ageProofType");
   const ageProofKey = watch("ageProofKey");
   const passportPhotoKey = watch("passportPhotoKey");
   const onRecord = registrationId ? "On file — choose a new file to replace it" : undefined;
@@ -71,8 +72,10 @@ export function DocumentsStep({
             error={errors.ageProofType}
             required
           >
-            <option value="">Select a document type</option>
-            {AGE_PROOF_TYPES.map((t) => (
+            {/* New registrations use Aadhaar only; an older registration being edited keeps its own type. */}
+            {AGE_PROOF_TYPES.filter(
+              (t) => t.value === "aadhaar_masked" || t.value === ageProofType
+            ).map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}
               </option>
@@ -85,7 +88,7 @@ export function DocumentsStep({
         </p>
         <FileUploadField
           label="Age proof"
-          helper="Aadhaar (mask all but the last 4 digits before uploading), a birth certificate, or a school ID. JPG, PNG or PDF, up to 1 MB — photos are shrunk automatically."
+          helper="Aadhaar card (mask all but the last 4 digits before uploading). JPG, PNG or PDF, up to 1 MB — photos are shrunk automatically."
           kind="ageProof"
           field="ageProofKey"
           value={ageProofKey ?? ""}

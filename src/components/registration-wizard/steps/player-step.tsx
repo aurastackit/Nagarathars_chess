@@ -1,5 +1,5 @@
 import { useFormContext } from "react-hook-form";
-import { digitsOnly, sanitizePhone } from "@/lib/input-filters";
+import { sanitizePhone } from "@/lib/input-filters";
 import type { RegistrationWizardValues } from "@/lib/registration-schema";
 import {
   ReadOnlyField,
@@ -14,11 +14,14 @@ export function PlayerStep({
   verifiedEmail,
   onEmailVerified,
   lockedEmail,
+  tournamentSlug,
 }: {
   verifiedEmail?: string | null;
   onEmailVerified?: (email: string | null) => void;
   /** Updating an application: the email is how the player signed in, so it's shown, not edited. */
   lockedEmail?: string;
+  /** Lets the Verify button warn when this email is already approved for the tournament. */
+  tournamentSlug?: string;
 }) {
   const {
     register,
@@ -56,6 +59,7 @@ export function PlayerStep({
           suffix={
             <EmailVerifyButton
               verifiedEmail={verifiedEmail ?? null}
+              tournamentSlug={tournamentSlug}
               onVerified={onEmailVerified ?? (() => {})}
             />
           }
@@ -73,14 +77,15 @@ export function PlayerStep({
         autoComplete="tel-national"
       />
       <TextField
-        label="Year of birth"
-        inputMode="numeric"
-        placeholder="e.g. 2014"
-        registration={register("birthYear")}
-        error={errors.birthYear}
+        label="Date of birth"
+        type="date"
+        registration={register("dob")}
+        error={errors.dob}
         required
-        sanitize={digitsOnly(4)}
-        helper="4-digit year, as on your age proof. Your age category is worked out from it."
+        min={`${new Date().getFullYear() - 100}-01-01`}
+        max={`${new Date().getFullYear() - 3}-12-31`}
+        autoComplete="bday"
+        helper="Day, month and year, as on your age proof. Your age category is worked out from it."
       />
       <SelectField label="Gender" registration={register("gender")} error={errors.gender} required>
         <option value="">Select gender</option>

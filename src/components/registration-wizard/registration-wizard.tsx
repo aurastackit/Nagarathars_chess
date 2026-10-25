@@ -28,7 +28,7 @@ const DEFAULT_VALUES: Partial<RegistrationWizardValues> = {
   fullName: "",
   email: "",
   phone: "",
-  birthYear: "",
+  dob: "",
   gender: "",
   city: "",
   address: "",
@@ -46,7 +46,7 @@ const DEFAULT_VALUES: Partial<RegistrationWizardValues> = {
   motherPirivu: "",
   sangamMember: false,
   sangamRelativeName: "",
-  ageProofType: "",
+  ageProofType: "aadhaar_masked",
   ageProofKey: "",
   passportPhotoKey: "",
   consentAccepted: false,
@@ -265,7 +265,11 @@ export function RegistrationWizard({
             />
           </div>
           {step === 0 && (
-            <PlayerStep verifiedEmail={verifiedEmail} onEmailVerified={setVerifiedEmail} />
+            <PlayerStep
+              verifiedEmail={verifiedEmail}
+              onEmailVerified={setVerifiedEmail}
+              tournamentSlug={tournamentSlug}
+            />
           )}
           {step === 1 && <CategoryStep tournamentStartDate={tournamentStartDate} />}
           {step === 2 && <FamilyStep />}

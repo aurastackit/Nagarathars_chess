@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -50,9 +51,13 @@ export function RegistrationFlow({
   children: ReactNode;
 }) {
   const [stage, setStage] = useState<Stage>("pending");
+  // Remembers acceptance for this visit when the browser won't keep the cookie.
+  const acceptedHere = useRef(false);
   const decide = useCallback(
     (forced: boolean) =>
-      setStage(canRegister && (forced || !hasAccepted(slug)) ? "notice" : "open"),
+      setStage(
+        canRegister && (forced || !(acceptedHere.current || hasAccepted(slug))) ? "notice" : "open"
+      ),
     [canRegister, slug]
   );
 
@@ -62,7 +67,11 @@ export function RegistrationFlow({
         <NoticeParam onChange={decide} />
       </Suspense>
       {stage === "notice" && (
-        <RegistrationGate slug={slug} notice={notice} onAccepted={() => setStage("open")} />
+        <RegistrationGate slug={slug} notice={notice} onAccepted={() => {
+            acceptedHere.current = true;
+            setStage("open");
+          }}
+        />
       )}
       <div inert={stage === "notice"}>{children}</div>
     </StageContext.Provider>

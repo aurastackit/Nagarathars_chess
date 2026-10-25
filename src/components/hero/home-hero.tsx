@@ -39,7 +39,7 @@ export function HomeHero({
         <rect width="100%" height="100%" fill="url(#athangudi-tile)" opacity="0.05" />
       </svg>
 
-      <div className="relative mx-auto max-w-6xl px-4 pb-[clamp(2.5rem,6svh,4rem)] pt-[clamp(1.5rem,4svh,2.5rem)] lg:pt-[clamp(2.5rem,5svh,3rem)]">
+      <div className="relative mx-auto max-w-6xl px-4 pb-[clamp(6rem,12svh,8rem)] pt-[clamp(1.5rem,4svh,2.5rem)] lg:pt-[clamp(2.5rem,5svh,3rem)]">
         {/* Desktop: text | board in row 1, the text centred on the board alone;
             the tournament card sits under the board in row 2. Mobile: one column. */}
         <div className="grid gap-y-10 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-0">
@@ -109,8 +109,10 @@ export function HomeHero({
             style={{ animationDelay: "200ms" }}
           >
             {/* Board width tracks viewport height (svh) so board + card fit one
-                screen on laptops (1366×768 and up), capped at 500px on big ones. */}
-            <div className="relative mx-auto w-full max-w-[420px] lg:max-w-[clamp(300px,calc(100svh-430px),500px)]">
+                screen on laptops (1366×768 and up), capped at 500px on big ones.
+                The section's bottom padding is deeper than the stats strip's overlap
+                (-mt-8 / -mt-12 in page.tsx), so the strip never covers the card. */}
+            <div className="relative mx-auto w-full max-w-[420px] lg:max-w-[clamp(20rem,calc(100svh-430px),500px)]">
               <div
                 className="hero-glow pointer-events-none absolute -inset-[22%]"
                 aria-hidden="true"
@@ -119,12 +121,12 @@ export function HomeHero({
             </div>
           </div>
 
-          {/* 24px under the board (the grid's 40px row gap, less 16). */}
+          {/* Same width as the board above it. 24px under the board (the grid's 40px row gap, less 16). */}
           <div
             className="animate-fade-up -mt-4 lg:col-span-6 lg:col-start-7 lg:row-start-2 lg:mt-6"
             style={{ animationDelay: "250ms" }}
           >
-            <div className="mx-auto w-full max-w-[420px] lg:max-w-[28rem]">
+            <div className="mx-auto w-full max-w-[420px] lg:max-w-[clamp(20rem,calc(100svh-430px),500px)]">
               <TournamentChip
                 tournament={nextTournament}
                 timeLeft={timeLeft}

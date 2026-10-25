@@ -15,8 +15,11 @@ const LINKS = [
   { href: "/admin/activity", label: "Activity" },
 ];
 
+/** Only the super user sees this one. */
+const SUPER_LINKS = [{ href: "/admin/users", label: "Admins" }];
+
 /** Admin section links; scrolls sideways on a phone rather than wrapping. */
-export function AdminNav() {
+export function AdminNav({ isSuper = false }: { isSuper?: boolean }) {
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === "/admin"
@@ -26,15 +29,15 @@ export function AdminNav() {
   return (
     <nav aria-label="Admin" className="-mx-4 overflow-x-auto px-4">
       <ul className="flex gap-1 text-sm font-medium">
-        {LINKS.map((link) => (
+        {(isSuper ? [...LINKS, ...SUPER_LINKS] : LINKS).map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
               aria-current={isActive(link.href) ? "page" : undefined}
               className={`block whitespace-nowrap rounded-md px-3 py-1.5 transition-colors ${
                 isActive(link.href)
-                  ? "bg-background/15 text-background"
-                  : "text-background/70 hover:bg-background/10 hover:text-background"
+                  ? "bg-charcoal text-background"
+                  : "text-charcoal/70 hover:bg-charcoal/10 hover:text-charcoal"
               }`}
             >
               {link.label}

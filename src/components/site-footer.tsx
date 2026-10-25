@@ -84,12 +84,25 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/10 py-4">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 text-xs">
-          <p className="text-white/50">
-            &copy; {new Date().getFullYear()} Nagarathar&apos;s Chess Championship.
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <p className="text-white/50">
+              &copy; {new Date().getFullYear()} Nagarathar&apos;s Chess Championship.
+            </p>
+            <Link href="/privacy" className="transition-colors hover:text-white hover:underline">
+              Privacy policy
+            </Link>
+          </div>
+          <p className="flex items-center gap-3 text-white/50">
+            <span>Designed &amp; powered by</span>
+            <Image
+              src="/brand/aurastack.webp"
+              alt="Aurastack — Cloud & Technology Solutions"
+              width={273}
+              height={220}
+              unoptimized
+              className="h-20 w-auto"
+            />
           </p>
-          <Link href="/privacy" className="transition-colors hover:text-white hover:underline">
-            Privacy policy
-          </Link>
         </div>
       </div>
     </footer>

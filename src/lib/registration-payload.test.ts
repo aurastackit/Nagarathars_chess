@@ -29,7 +29,7 @@ const formState: RegistrationWizardValues = {
   fullName: "Dry Run Player",
   email: "dry-run@example.com",
   phone: "9876543210",
-  birthYear: "2014",
+  dob: "2014-03-09",
   gender: "female",
   city: "Chennai",
   address: "1, Test Street, Chennai",

@@ -19,6 +19,7 @@ import { getPlayerEmail } from "@/lib/player-session";
 import { isAcceptableUploadKey } from "@/lib/self-service";
 import { checkUploadedDocuments } from "@/lib/upload-verify";
 import { getOrCreatePlayer, normalizeEmail } from "@/lib/player";
+import { alreadyConfirmedMessage, findConfirmedRegistration } from "@/lib/confirmed-registration";
 
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   if (isReadOnly()) return readOnlyResponse();
@@ -101,9 +102,9 @@ async function register(slug: string, body: unknown) {
   const data = parsed.data;
   const playerEmail = normalizeEmail(data.email);
 
-  // Only the year of birth is collected: it's stored as 1 January of that year,
+  // The full date of birth is stored (older rows hold 1 January of the birth year),
   // and the age category is always worked out here, never taken from the form.
-  const dob = new Date(Date.UTC(data.birthYear, 0, 1));
+  const dob = new Date(`${data.dob}T00:00:00Z`);
   const ageCategory = naturalAgeCategory(ageByYear(data.birthYear, tournament.startDate));
 
   // Verified recently, and in this browser: entering the code sets the player
@@ -117,6 +118,18 @@ async function register(slug: string, body: unknown) {
     return NextResponse.json(
       { error: "Please verify your email before submitting your registration", verifyEmail: true },
       { status: 400 }
+    );
+  }
+
+  // An approved player can't register again with the same email.
+  const approved = await findConfirmedRegistration(tournament.id, playerEmail);
+  if (approved) {
+    return NextResponse.json(
+      {
+        error: alreadyConfirmedMessage(approved.registrationNo, playerEmail),
+        alreadyConfirmed: true,
+      },
+      { status: 409 }
     );
   }
 
@@ -141,7 +154,7 @@ async function register(slug: string, body: unknown) {
       // Taking the number first locks the tournament row until this transaction
       // ends, so simultaneous submissions queue up: no duplicate numbers, and the
       // seat check below can't be raced. A rollback (e.g. FULL) returns the number.
-      const registrationNo = await nextRegistrationNo(tx, tournament.id, ageCategory);
+      const registrationNo = await nextRegistrationNo(tx, tournament.id);
       if (tournament.maxParticipants !== null) {
         const count = await tx.registration.count({
           where: { tournamentId: tournament.id, status: { in: SEAT_HOLDING_STATUSES } },

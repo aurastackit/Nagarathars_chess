@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { toCsv } from "@/lib/csv";
 import { toXlsxBuffer } from "@/lib/xlsx";
+import { ageCategoryLabel } from "@/lib/age-category";
 import { formatDateTimeIST } from "@/lib/format";
 import { WAITLIST_INTEREST_LABEL } from "@/lib/validations";
 
@@ -57,4 +58,20 @@ export function exportResponse(table: Table, format: "csv" | "xlsx", filename: s
       "Content-Disposition": disposition,
     },
   });
+}
+
+/** Compact player list for one tournament: "Name (City)", gender, birth year, phone, age category. */
+export async function playersWithCityRows(tournamentId: string) {
+  const registrations = await prisma.registration.findMany({
+    where: { tournamentId },
+    orderBy: { registeredAt: "asc" },
+    select: { fullName: true, city: true, gender: true, dob: true, phone: true, ageCategory: true },
+  });
+  return registrations.map((r) => [
+    r.city ? `${r.fullName} (${r.city})` : r.fullName,
+    r.gender ? r.gender.charAt(0).toUpperCase() : "",
+    r.dob ? r.dob.getUTCFullYear() : "",
+    r.phone,
+    ageCategoryLabel(r.ageCategory),
+  ]);
 }

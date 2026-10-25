@@ -11,9 +11,9 @@ export function CategoryStep({ tournamentStartDate }: { tournamentStartDate: Dat
     formState: { errors },
   } = useFormContext<RegistrationWizardValues>();
 
-  // The age category isn't chosen: it follows from the year of birth entered
+  // The age category isn't chosen: it follows from the date of birth entered
   // in the Player step (and the server works it out again on submit).
-  const birthYear = Number(watch("birthYear"));
+  const birthYear = Number((watch("dob") ?? "").slice(0, 4));
   const age =
     Number.isInteger(birthYear) && birthYear > 0 ? ageByYear(birthYear, tournamentStartDate) : null;
   const category =

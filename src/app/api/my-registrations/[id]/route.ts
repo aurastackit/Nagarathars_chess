@@ -99,7 +99,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   // The profile follows the name and year of birth: correcting them moves only
   // this registration (a parent's other children keep theirs).
-  const dob = new Date(Date.UTC(d.birthYear, 0, 1));
+  const dob = new Date(`${d.dob}T00:00:00Z`);
   const player = await getOrCreatePlayer({ email: r.email, fullName: d.fullName, dob });
 
   const fields = {
@@ -114,8 +114,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     fideId: d.fideId || null,
     fatherName: d.fatherName,
     motherName: d.motherName,
-    fatherGrandparents: d.fatherGrandparents,
-    motherGrandparents: d.motherGrandparents,
+    fatherGrandparents: d.fatherGrandparents || null,
+    motherGrandparents: d.motherGrandparents || null,
     native: d.native,
     kovil: d.kovil,
     pirivu: d.pirivu,
@@ -184,9 +184,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return fail(
-        "Another registration for this email already has that year of birth in this tournament.",
+        "Another registration for this email already has that date of birth in this tournament.",
         409,
-        { field: "birthYear" }
+        { field: "dob" }
       );
     }
     throw err;

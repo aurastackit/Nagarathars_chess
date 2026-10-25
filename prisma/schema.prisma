@@ -198,6 +198,15 @@ model ContactMessage {
   createdAt DateTime @default(now())
 }
 
+/// An admin who signs in with their own email and password. The super user (ADMIN_EMAIL / ADMIN_PASSWORD in the environment) creates and deletes these.
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdBy    String
+  createdAt    DateTime @default(now())
+}
+
 model AdminActivityLog {
   id         String   @id @default(cuid())
   actorEmail String

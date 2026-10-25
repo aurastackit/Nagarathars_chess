@@ -45,7 +45,7 @@ type FieldName = keyof RegistrationWizardValues;
 const ATTENTION_RULES: [RegExp, FieldName[]][] = [
   [/\bphoto|photograph|picture|selfie/i, ["passportPhotoKey"]],
   [/age proof|aadhaa?r|birth certificate|school id|document/i, ["ageProofType", "ageProofKey"]],
-  [/year of birth|birth year|date of birth|\bdob\b|\bage\b(?! proof)/i, ["birthYear"]],
+  [/year of birth|birth year|date of birth|\bdob\b|\bage\b(?! proof)/i, ["dob"]],
   [/grand ?parent/i, ["fatherGrandparents", "motherGrandparents"]],
   [/father'?s? name/i, ["fatherName"]],
   [/mother'?s? name/i, ["motherName"]],
@@ -115,7 +115,7 @@ export function registrationToFormValues(r: {
     email: r.email,
     // The form wants the 10-digit number; stored ones may carry +91 or spaces.
     phone: r.phone.replace(/\D/g, "").slice(-10),
-    birthYear: r.dob ? String(r.dob.getUTCFullYear()) : "",
+    dob: r.dob ? r.dob.toISOString().slice(0, 10) : "",
     gender,
     city: s(r.city),
     address: s(r.address),

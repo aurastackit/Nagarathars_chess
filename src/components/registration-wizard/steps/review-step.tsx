@@ -50,8 +50,8 @@ export function ReviewStep({
 }) {
   const { watch } = useFormContext<RegistrationWizardValues>();
   const v = watch();
-  const birthYear = Number(v.birthYear);
-  const category = Number.isInteger(birthYear)
+  const birthYear = Number((v.dob ?? "").slice(0, 4));
+  const category = Number.isInteger(birthYear) && birthYear > 0
     ? AGE_CATEGORIES.find(
         (c) => c.value === naturalAgeCategory(ageByYear(birthYear, tournamentStartDate))
       )
@@ -65,7 +65,7 @@ export function ReviewStep({
         <Row label="Full name" value={v.fullName} />
         <Row label="Email" value={v.email} />
         <Row label="Phone" value={v.phone} />
-        <Row label="Year of birth" value={v.birthYear} />
+        <Row label="Date of birth" value={formatDob(v.dob)} />
         <Row label="Gender" value={v.gender ? capitalizeWords(v.gender) : undefined} />
         <Row label="City" value={v.city} />
         <Row label="Address" value={v.address} />
@@ -106,4 +106,15 @@ export function ReviewStep({
       </ReviewGroup>
     </div>
   );
+}
+
+/** `2014-03-09` → `09 Mar 2014`; anything not yet a full date is shown as typed. */
+function formatDob(dob: string | undefined) {
+  if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return dob;
+  return new Date(`${dob}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }

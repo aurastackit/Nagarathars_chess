@@ -5,6 +5,12 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { assertLoginAllowed, recordLoginAttempt } from "@/lib/admin-login-guard";
 import { credentialVersion, recordLogout } from "@/lib/admin-session";
+import {
+  adminUserVersion,
+  findAdminUserByEmail,
+  normalizeAdminEmail,
+  verifyPassword,
+} from "@/lib/admin-users";
 import { getClientIp } from "@/lib/rate-limit";
 import { ADMIN_SESSION_MAX_AGE_S, type AdminSessionClaims } from "@/lib/session-policy";
 
@@ -24,7 +30,13 @@ function credentialsMatch(email: string, password: string) {
 }
 
 declare module "next-auth" {
+  interface User {
+    /** super: the ADMIN_EMAIL account. admin: created by the super user. */
+    role?: "super" | "admin";
+    sv?: string;
+  }
   interface Session {
+    role?: "super" | "admin";
     loginAt?: AdminSessionClaims["loginAt"];
     sv?: AdminSessionClaims["sv"];
   }
@@ -39,11 +51,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     jwt({ token, user }) {
       if (user) {
         token.loginAt = Date.now();
-        token.sv = credentialVersion();
+        token.role = user.role ?? "super";
+        token.sv = user.sv ?? credentialVersion();
       }
       return token;
     },
     session({ session, token }) {
+      session.role = token.role === "admin" ? "admin" : "super";
       session.loginAt = typeof token.loginAt === "number" ? token.loginAt : undefined;
       session.sv = typeof token.sv === "string" ? token.sv : undefined;
       return session;
@@ -73,9 +87,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const ip = getClientIp(request);
         await assertLoginAllowed(attemptedEmail, ip);
 
-        const ok = credentialsMatch(email, password);
-        await recordLoginAttempt(attemptedEmail, ip, ok);
-        return ok ? { id: "admin", email, name: "Admin" } : null;
+        // The super user (environment credentials), else an admin the super user created.
+        if (credentialsMatch(email, password)) {
+          await recordLoginAttempt(attemptedEmail, ip, true);
+          return { id: "admin", email, name: "Super user", role: "super", sv: credentialVersion() };
+        }
+        const admin = await findAdminUserByEmail(email).catch(() => null);
+        const adminOk = await verifyPassword(password, admin?.passwordHash ?? null);
+        await recordLoginAttempt(attemptedEmail, ip, adminOk);
+        if (!admin || !adminOk) return null;
+        return {
+          id: admin.id,
+          email: normalizeAdminEmail(admin.email),
+          name: "Admin",
+          role: "admin",
+          sv: adminUserVersion(admin.passwordHash),
+        };
       },
     }),
   ],

@@ -1,31 +1,11 @@
 /**
- * Registration numbers: NCC{YY}-{CAT}-{NNNN}, e.g. NCC26-U11-0042.
- *   YY   — the tournament's start year in India time
- *   CAT  — the player's age category at submission (it isn't renumbered later)
- *   NNNN — a per-tournament sequence across all categories, from Tournament.registrationSeq
+ * Registration numbers: a 4-digit per-tournament sequence across all age
+ * categories, from Tournament.registrationSeq (0001, 0002, ...). Registrations
+ * made before this format keep their old NCC{YY}-{CAT}-{NNNN} numbers.
  */
-export const CATEGORY_CODE: Record<string, string> = {
-  under_11: "U11",
-  "11_to_18": "U19",
-  above_19: "A19",
-};
-
-/** The calendar year of `date` in India time. */
-export function yearInIST(date: Date) {
-  return Number(
-    new Intl.DateTimeFormat("en-IN", { year: "numeric", timeZone: "Asia/Kolkata" }).format(date)
-  );
-}
-
-export function formatRegistrationNo(params: {
-  startDate: Date;
-  ageCategory: string | null | undefined;
-  seq: number;
-}) {
-  const yy = String(yearInIST(params.startDate) % 100).padStart(2, "0");
-  const cat = (params.ageCategory && CATEGORY_CODE[params.ageCategory]) || "GEN";
+export function formatRegistrationNo(seq: number) {
   // Past 9999 the number simply gets wider rather than wrapping.
-  return `NCC${yy}-${cat}-${String(params.seq).padStart(4, "0")}`;
+  return String(seq).padStart(4, "0");
 }
 
 /**
@@ -41,8 +21,8 @@ export type RegistrationSeqClient = {
     update(args: {
       where: { id: string };
       data: { registrationSeq: { increment: number } };
-      select: { registrationSeq: true; startDate: true };
-    }): Promise<{ registrationSeq: number; startDate: Date }>;
+      select: { registrationSeq: true };
+    }): Promise<{ registrationSeq: number }>;
   };
 };
 
@@ -55,15 +35,11 @@ export type RegistrationSeqClient = {
  * (tournamentId, registrationNo) is the backstop). If the transaction rolls
  * back, so does the increment — no gaps from failed submissions.
  */
-export async function nextRegistrationNo(
-  tx: RegistrationSeqClient,
-  tournamentId: string,
-  ageCategory: string | null | undefined
-) {
-  const { registrationSeq, startDate } = await tx.tournament.update({
+export async function nextRegistrationNo(tx: RegistrationSeqClient, tournamentId: string) {
+  const { registrationSeq } = await tx.tournament.update({
     where: { id: tournamentId },
     data: { registrationSeq: { increment: 1 } },
-    select: { registrationSeq: true, startDate: true },
+    select: { registrationSeq: true },
   });
-  return formatRegistrationNo({ startDate, ageCategory, seq: registrationSeq });
+  return formatRegistrationNo(registrationSeq);
 }

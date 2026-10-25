@@ -91,7 +91,7 @@ export function TournamentChip({
           {capitalizeWords(tournament.venue)} &middot; {capitalizeWords(tournament.city)}
         </p>
       </div>
-      <div className="col-span-2 sm:col-span-1 sm:col-start-2 sm:-mt-1">
+      <div className="col-span-2">
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
           Registration closes in
         </p>

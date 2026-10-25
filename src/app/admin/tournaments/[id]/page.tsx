@@ -199,6 +199,18 @@ export default async function ManageTournamentPage({
             >
               Export Excel
             </a>
+            <a
+              href={`/admin/tournaments/${tournament.id}/players-with-city.csv`}
+              className="text-sm font-semibold text-charcoal hover:underline"
+            >
+              Name + city CSV
+            </a>
+            <a
+              href={`/admin/tournaments/${tournament.id}/players-with-city.xlsx`}
+              className="text-sm font-semibold text-charcoal hover:underline"
+            >
+              Name + city Excel
+            </a>
           </div>
         </div>
         <RegistrantsPanel

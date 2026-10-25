@@ -18,9 +18,11 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function EmailVerifyButton({
   verifiedEmail,
   onVerified,
+  tournamentSlug,
 }: {
   verifiedEmail: string | null;
   onVerified: (email: string | null) => void;
+  tournamentSlug?: string;
 }) {
   const { watch } = useFormContext<RegistrationWizardValues>();
   const email = (watch("email") ?? "").trim();
@@ -32,11 +34,26 @@ export function EmailVerifyButton({
   const [verifying, setVerifying] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Set when this email already has an approved registration in the tournament.
+  const [approved, setApproved] = useState<{ registrationNo: string | null } | null>(null);
 
   async function handleSendCode() {
     setError(null);
     setSending(true);
     try {
+      if (tournamentSlug) {
+        const check = await fetch(`/api/tournaments/${tournamentSlug}/email-check`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        }).catch(() => null);
+        const found = check?.ok ? await check.json().catch(() => null) : null;
+        if (found?.alreadyConfirmed) {
+          // No code is sent: this player is already in.
+          setApproved({ registrationNo: found.registrationNo ?? null });
+          return;
+        }
+      }
       const res = await fetch("/api/auth/otp/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -95,6 +112,32 @@ export function EmailVerifyButton({
         {sending ? "Sending…" : "Verify"}
       </button>
       {!modalOpen && error && <p className="text-xs text-red-600">{error}</p>}
+
+      {approved && (
+        <Modal title="Already approved" onClose={() => setApproved(null)}>
+          <p className="text-sm text-foreground">
+            This player is already approved for this tournament, so the same email can&apos;t be
+            used to register again.
+          </p>
+          <dl className="mt-4 space-y-2 rounded-md bg-background p-3 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">Registration no.</dt>
+              <dd className="font-mono font-semibold">{approved.registrationNo ?? "—"}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">Email</dt>
+              <dd className="break-all font-semibold">{email}</dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-xs text-muted">
+            To see or change your registration, use &ldquo;Manage your registration&rdquo;. To
+            register someone else, use a different email.
+          </p>
+          <Button type="button" className="mt-4 w-full" onClick={() => setApproved(null)}>
+            OK
+          </Button>
+        </Modal>
+      )}
 
       {modalOpen && (
         <Modal title="Verify your email" onClose={() => setModalOpen(false)}>
