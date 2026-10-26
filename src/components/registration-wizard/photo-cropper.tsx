@@ -25,6 +25,16 @@ import {
 const PREVIEW = { w: 96, h: 120 };
 /** How long the move to the auto-fit takes once the face is found. */
 const FIT_ANIMATION_MS = 300;
+/** What the hint says while there's no face to centre on. */
+const FACE_HINTS = {
+  finding: "Finding your face…",
+  // Past the detector's time limit; a face it finds later is what Reset applies.
+  slow: "Taking a little longer — adjust the photo by hand, or press Reset in a moment",
+  // It looked and there's none.
+  none: "We couldn't find a face — please adjust the photo.",
+  // It couldn't look (no WebGL, the detector didn't load).
+  unavailable: "Please fit your face in the oval by hand.",
+} as const;
 
 /**
  * Crop a passport photo (react-easy-crop does the gestures): drag to move,
@@ -58,7 +68,9 @@ export function PhotoCropper({
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
   // Bumped by Reset: remounting the cropper puts it back at the auto-fit.
   const [resetKey, setResetKey] = useState(0);
-  const [face, setFace] = useState<"finding" | "found" | "none">("finding");
+  const [face, setFace] = useState<"finding" | "slow" | "found" | "none" | "unavailable">(
+    "finding"
+  );
   // The player moved the photo before the face was found: their position is kept.
   const [movedFirst, setMovedFirst] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,10 +91,25 @@ export function PhotoCropper({
       const size = { w: img.naturalWidth, h: img.naturalHeight };
       setError(null);
       setSource({ url, image: img, size });
-      void detectFace(img).then((found) => {
+      void detectFace(img).then((search) => {
         if (cancelled) return;
-        setFace(found ? "found" : "none");
-        if (found) setFit(autoFitArea(size, found));
+        if (search.status !== "slow") {
+          setFace(search.status);
+          if (search.status === "found") setFit(autoFitArea(size, search.face));
+          return;
+        }
+        // Past the time limit: the player is told to adjust by hand. A face found
+        // later doesn't move the photo; it becomes what Reset applies.
+        setFace("slow");
+        void search.later.then((late) => {
+          if (cancelled) return;
+          setFace(late.status);
+          if (late.status === "found") {
+            moved.current = true;
+            setMovedFirst(true);
+            setFit(autoFitArea(size, late.face));
+          }
+        });
       });
     };
     img.onerror = () => {
@@ -196,13 +223,11 @@ export function PhotoCropper({
   const previewScale = area ? PREVIEW.w / area.width : 0;
   const hint = !source
     ? ""
-    : face === "finding"
-      ? "Finding your face…"
-      : face === "none"
-        ? "We couldn't find a face — please adjust the photo."
-        : movedFirst
-          ? "Face found — press Reset to centre it."
-          : "We centred your face — adjust if needed.";
+    : face === "found"
+      ? movedFirst
+        ? "Face found — press Reset to centre it."
+        : "We centred your face — adjust if needed."
+      : FACE_HINTS[face];
 
   return (
     <Modal title="Crop your passport photo" onClose={onCancel} wide>
@@ -214,7 +239,7 @@ export function PhotoCropper({
         முகம் நீள்வட்டத்தின் நடுவில் தெளிவாகத் தெரியும்படி படத்தை நகர்த்திப் பெரிதாக்கவும்.
       </p>
       <p
-        className={`mt-2 min-h-4 text-xs font-medium ${face === "found" ? "text-green-800" : face === "none" ? "text-gold-ink" : "text-foreground/60"}`}
+        className={`mt-2 min-h-4 text-xs font-medium ${face === "found" ? "text-green-800" : face === "finding" ? "text-foreground/60" : "text-gold-ink"}`}
         role="status"
         aria-live="polite"
       >

@@ -17,15 +17,35 @@ type FaceDetectorCtor = new (options: {
 const DETECT_MAX_SIDE = 640;
 const DETECT_TIMEOUT_MS = 10_000;
 
+/** How looking for a face went once it's over. */
+export type FaceSearchResult =
+  | { status: "found"; face: FaceBox }
+  // It looked and there's no face.
+  | { status: "none" }
+  // It couldn't look (no WebGL, the detector didn't load).
+  | { status: "unavailable" };
+
+/** As above, or still running after DETECT_TIMEOUT_MS: `later` settles when it's done. */
+export type FaceSearch = FaceSearchResult | { status: "slow"; later: Promise<FaceSearchResult> };
+
 /**
- * Finds the main face in a photo, in the photo's own pixels, or null. Uses the
- * browser's FaceDetector where there is one (Chrome on Android and macOS);
- * otherwise BlazeFace (TensorFlow.js, WebGL), loaded on the photo step only,
- * with its model served from /models/blazeface. Never throws: no face just
- * means the player places the photo by hand.
+ * Finds the main face in a photo, in the photo's own pixels. Uses the browser's
+ * FaceDetector where there is one (Chrome on Android and macOS); otherwise
+ * BlazeFace (TensorFlow.js, WebGL), loaded on the photo step only, with its
+ * model served from /models/blazeface. Never throws; past DETECT_TIMEOUT_MS it
+ * answers "slow" and keeps going, so the result can still be used.
  */
-export async function detectFace(image: HTMLImageElement): Promise<FaceBox | null> {
-  return (await nativeDetect(image)) ?? (await withTimeout(blazeDetect(image), DETECT_TIMEOUT_MS));
+export async function detectFace(image: HTMLImageElement): Promise<FaceSearch> {
+  const native = await nativeDetect(image);
+  if (native) return { status: "found", face: native };
+  const run = blazeDetect(image);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<"slow">((resolve) => {
+    timer = setTimeout(() => resolve("slow"), DETECT_TIMEOUT_MS);
+  });
+  const first = await Promise.race([run, slow]);
+  clearTimeout(timer);
+  return first === "slow" ? { status: "slow", later: run } : first;
 }
 
 let preloading = false;
@@ -71,7 +91,7 @@ async function nativeDetect(image: HTMLImageElement): Promise<FaceBox | null> {
   }
 }
 
-async function blazeDetect(image: HTMLImageElement): Promise<FaceBox | null> {
+async function blazeDetect(image: HTMLImageElement): Promise<FaceSearchResult> {
   try {
     // A smaller copy: faster, and BlazeFace scales its input down anyway.
     const scale = Math.min(1, DETECT_MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
@@ -82,22 +102,18 @@ async function blazeDetect(image: HTMLImageElement): Promise<FaceBox | null> {
 
     const { findFace } = await import("@/lib/face-detect-blazeface");
     const face = await findFace(canvas);
-    if (!face) return null;
+    if (!face) return { status: "none" };
     return {
-      x: face.x / scale,
-      y: face.y / scale,
-      width: face.width / scale,
-      height: face.height / scale,
-      eyeY: face.eyeY === undefined ? undefined : face.eyeY / scale,
+      status: "found",
+      face: {
+        x: face.x / scale,
+        y: face.y / scale,
+        width: face.width / scale,
+        height: face.height / scale,
+        eyeY: face.eyeY === undefined ? undefined : face.eyeY / scale,
+      },
     };
   } catch {
-    return null;
+    return { status: "unavailable" };
   }
-}
-
-function withTimeout<T>(promise: Promise<T | null>, ms: number): Promise<T | null> {
-  return Promise.race([
-    promise,
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
-  ]);
 }
