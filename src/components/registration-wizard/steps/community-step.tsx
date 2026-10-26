@@ -1,5 +1,5 @@
 import { useFormContext } from "react-hook-form";
-import { KOVILS } from "@/lib/kovils";
+import { KOVILS, kovilWithoutPirivus } from "@/lib/kovils";
 import type { RegistrationWizardValues } from "@/lib/registration-schema";
 import {
   CheckboxField,
@@ -22,6 +22,9 @@ export function CommunityStep() {
   const sangamMember = watch("sangamMember");
   const pirivuOptions = KOVILS.find((k) => k.label === kovilLabel)?.pirivus ?? [];
   const motherPirivuOptions = KOVILS.find((k) => k.label === motherKovilLabel)?.pirivus ?? [];
+  // Some Kovils have no Pirivus: then the field isn't asked ("NA" is saved).
+  const askPirivu = !kovilWithoutPirivus(kovilLabel);
+  const askMotherPirivu = !kovilWithoutPirivus(motherKovilLabel);
 
   return (
     <>
@@ -53,22 +56,24 @@ export function CommunityStep() {
             </option>
           ))}
         </SelectField>
-        <SelectField
-          label="Pirivu"
-          registration={register("pirivu")}
-          error={errors.pirivu}
-          required
-          disabled={pirivuOptions.length === 0}
-        >
-          <option value="">
-            {pirivuOptions.length === 0 ? "Select Kovil first" : "Select your Pirivu"}
-          </option>
-          {pirivuOptions.map((p) => (
-            <option key={p} value={p}>
-              {p}
+        {askPirivu && (
+          <SelectField
+            label="Pirivu"
+            registration={register("pirivu")}
+            error={errors.pirivu}
+            required
+            disabled={pirivuOptions.length === 0}
+          >
+            <option value="">
+              {pirivuOptions.length === 0 ? "Select Kovil first" : "Select your Pirivu"}
             </option>
-          ))}
-        </SelectField>
+            {pirivuOptions.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </SelectField>
+        )}
       </StepSection>
 
       <StepSection title="Community details (mother)">
@@ -98,22 +103,24 @@ export function CommunityStep() {
             </option>
           ))}
         </SelectField>
-        <SelectField
-          label="Mother Pirivu"
-          registration={register("motherPirivu")}
-          error={errors.motherPirivu}
-          required
-          disabled={motherPirivuOptions.length === 0}
-        >
-          <option value="">
-            {motherPirivuOptions.length === 0 ? "Select Kovil first" : "Select Pirivu"}
-          </option>
-          {motherPirivuOptions.map((p) => (
-            <option key={p} value={p}>
-              {p}
+        {askMotherPirivu && (
+          <SelectField
+            label="Mother Pirivu"
+            registration={register("motherPirivu")}
+            error={errors.motherPirivu}
+            required
+            disabled={motherPirivuOptions.length === 0}
+          >
+            <option value="">
+              {motherPirivuOptions.length === 0 ? "Select Kovil first" : "Select Pirivu"}
             </option>
-          ))}
-        </SelectField>
+            {motherPirivuOptions.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </SelectField>
+        )}
       </StepSection>
 
       <StepSection title="Sangam membership">
@@ -121,10 +128,10 @@ export function CommunityStep() {
           label="Member of any Nagarathar Sangam"
           registration={register("sangamMember", {
             onChange: (e) => {
-              // Unticking removes the relative's name field, so drop what was typed.
+              // Unticking removes the Sangam name field, so drop what was typed.
               if (!e.target.checked) {
-                setValue("sangamRelativeName", "");
-                clearErrors("sangamRelativeName");
+                setValue("sangamName", "");
+                clearErrors("sangamName");
               }
             },
           })}
@@ -132,12 +139,12 @@ export function CommunityStep() {
         />
         {sangamMember && (
           <TextField
-            label="Relative's name"
-            registration={register("sangamRelativeName")}
-            error={errors.sangamRelativeName}
+            label="Sangam name"
+            registration={register("sangamName")}
+            error={errors.sangamName}
             required
-            maxLength={80}
-            helper="Name of the relative who is a member of the Sangam."
+            maxLength={120}
+            helper="Name of the Nagarathar Sangam you belong to"
             className="sm:col-span-2"
           />
         )}

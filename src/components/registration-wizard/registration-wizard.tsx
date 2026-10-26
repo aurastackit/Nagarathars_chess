@@ -45,7 +45,7 @@ const DEFAULT_VALUES: Partial<RegistrationWizardValues> = {
   motherKovil: "",
   motherPirivu: "",
   sangamMember: false,
-  sangamRelativeName: "",
+  sangamName: "",
   ageProofType: "aadhaar_masked",
   ageProofKey: "",
   passportPhotoKey: "",

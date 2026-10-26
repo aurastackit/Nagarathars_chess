@@ -193,7 +193,7 @@ async function register(slug: string, body: unknown) {
           motherKovil: data.motherKovil || null,
           motherPirivu: data.motherPirivu || null,
           sangamMember: data.sangamMember,
-          sangamRelativeName: data.sangamMember ? data.sangamRelativeName || null : null,
+          sangamName: data.sangamMember ? data.sangamName || null : null,
           ageProofType: data.ageProofType,
           ageProofKey: data.ageProofKey,
           passportPhotoKey: data.passportPhotoKey,

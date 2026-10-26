@@ -5,6 +5,7 @@ import { requireAdminPage } from "@/lib/require-admin";
 import { getRegistrationDetail } from "@/lib/registration-detail";
 import { ageCategoryLabel } from "@/lib/age-category";
 import { AGE_PROOF_TYPES } from "@/lib/registration-schema";
+import { pirivuLabel } from "@/lib/kovils";
 import { fixByDate } from "@/lib/registration-status";
 import { formatDateTimeIST } from "@/lib/format";
 import { registrationAdminHref } from "@/lib/admin-links";
@@ -324,16 +325,13 @@ export default async function RegistrationPage({ params }: { params: Promise<{ i
               ["Mother's grandparents", text(r.motherGrandparents)],
               ["Native", text(r.native)],
               ["Kovil", text(r.kovil)],
-              ["Pirivu", text(r.pirivu)],
+              ["Pirivu", text(pirivuLabel(r.kovil, r.pirivu))],
               ["Mother's native", text(r.motherNative)],
               ["Mother's kovil", text(r.motherKovil)],
-              ["Mother's pirivu", text(r.motherPirivu)],
-              [
-                "Sangam member",
-                r.sangamMember
-                  ? `Yes${r.sangamRelativeName ? ` — ${r.sangamRelativeName}` : ""}`
-                  : "No",
-              ],
+              ["Mother's pirivu", text(pirivuLabel(r.motherKovil, r.motherPirivu))],
+              ["Sangam member", r.sangamMember ? "Yes" : "No"],
+              // Older registrations named a relative instead of the Sangam.
+              ["Sangam name", text(r.sangamMember ? (r.sangamName ?? r.sangamRelativeName) : null)],
             ]}
           />
         </Section>

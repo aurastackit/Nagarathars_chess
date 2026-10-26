@@ -46,7 +46,7 @@ const formState: RegistrationWizardValues = {
   motherKovil: k.label,
   motherPirivu: k.pirivus[0],
   sangamMember: false,
-  sangamRelativeName: "",
+  sangamName: "",
   ageProofType: "school_id",
   ageProofKey: "registrations/dry-run/ageProof-00000000-0000-0000-0000-000000000000.jpg",
   passportPhotoKey: "registrations/dry-run/passportPhoto-00000000-0000-0000-0000-000000000000.jpg",

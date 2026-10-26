@@ -27,7 +27,7 @@ const valid = {
   motherKovil: k.label,
   motherPirivu: k.pirivus[0],
   sangamMember: false,
-  sangamRelativeName: "",
+  sangamName: "",
   ageProofType: "school_id",
   ageProofKey: "registrations/x/ageProof-1.jpg",
   passportPhotoKey: "registrations/x/passportPhoto-1.jpg",
@@ -50,14 +50,70 @@ test("date of birth: YYYY-MM-DD, a real date, a sensible year; birthYear is deri
   assert.ok(!parse(null).success);
 });
 
-test("grandparents' names are optional, but checked when filled in", () => {
-  const parse = (fatherGrandparents: string, motherGrandparents: string) =>
-    createRegistrationWizardSchema().safeParse({
-      ...valid,
-      fatherGrandparents,
-      motherGrandparents,
-    });
-  assert.ok(parse("", "").success);
-  assert.ok(parse("Subbiah and Meenakshi", "").success);
-  assert.ok(!parse("123", "").success);
+/** The field paths that failed, for one parse. */
+function failedPaths(input: Record<string, unknown>) {
+  const r = createRegistrationWizardSchema().safeParse({ ...valid, ...input });
+  return r.success ? [] : r.error.issues.map((i) => i.path.join("."));
+}
+
+test("grandparents' names are required on both sides, and checked", () => {
+  assert.deepEqual(failedPaths({}), []);
+  assert.deepEqual(failedPaths({ fatherGrandparents: "", motherGrandparents: "" }), [
+    "fatherGrandparents",
+    "motherGrandparents",
+  ]);
+  assert.deepEqual(failedPaths({ motherGrandparents: "  " }), ["motherGrandparents"]);
+  assert.deepEqual(failedPaths({ fatherGrandparents: "Subbiah & Meenakshi" }), []);
+  assert.deepEqual(failedPaths({ fatherGrandparents: "123" }), ["fatherGrandparents"]);
+  const r = createRegistrationWizardSchema().safeParse({ ...valid, fatherGrandparents: "" });
+  assert.equal(
+    !r.success && r.error.issues[0].message,
+    "Enter your father side grandparents' names"
+  );
+});
+
+test("a Kovil without Pirivus needs none and saves NA; one with Pirivus needs one of its own", () => {
+  const none = KOVILS.find((k) => k.pirivus.length === 0)!;
+  const ok = createRegistrationWizardSchema().safeParse({
+    ...valid,
+    kovil: none.label,
+    pirivu: "",
+    motherKovil: none.label,
+    motherPirivu: "anything left in the hidden field",
+  });
+  assert.ok(ok.success);
+  assert.equal(ok.success && ok.data.pirivu, "NA");
+  assert.equal(ok.success && ok.data.motherPirivu, "NA");
+
+  // With Pirivus: missing or from another Kovil fails, for self and mother alike.
+  assert.deepEqual(failedPaths({ pirivu: "" }), ["pirivu"]);
+  assert.deepEqual(failedPaths({ motherPirivu: "" }), ["motherPirivu"]);
+  assert.deepEqual(failedPaths({ pirivu: KOVILS[1].pirivus[0] }), ["pirivu"]);
+  assert.deepEqual(failedPaths({ pirivu: "NA" }), ["pirivu"]);
+  // Mixed: self from a Kovil without Pirivus, mother from one with.
+  const mixed = createRegistrationWizardSchema().safeParse({
+    ...valid,
+    kovil: none.label,
+    pirivu: "",
+  });
+  assert.ok(mixed.success);
+  assert.equal(mixed.success && mixed.data.pirivu, "NA");
+  assert.equal(mixed.success && mixed.data.motherPirivu, k.pirivus[0]);
+});
+
+test("Sangam name is required only when the Sangam box is ticked", () => {
+  assert.deepEqual(failedPaths({ sangamMember: false, sangamName: "" }), []);
+  assert.deepEqual(failedPaths({ sangamMember: true, sangamName: "" }), ["sangamName"]);
+  assert.deepEqual(failedPaths({ sangamMember: true, sangamName: "x" }), ["sangamName"]);
+  assert.deepEqual(failedPaths({ sangamMember: true, sangamName: "<script>" }), ["sangamName"]);
+  const ok = createRegistrationWizardSchema().safeParse({
+    ...valid,
+    sangamMember: true,
+    sangamName: "Chennai Nagarathar Sangam (South) 2",
+  });
+  assert.ok(ok.success);
+  assert.equal(ok.success && ok.data.sangamName, "Chennai Nagarathar Sangam (South) 2");
+  // Unticked: anything left over is dropped.
+  const off = createRegistrationWizardSchema().safeParse({ ...valid, sangamName: "Leftover" });
+  assert.equal(off.success && off.data.sangamName, "");
 });

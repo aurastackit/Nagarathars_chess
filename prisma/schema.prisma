@@ -66,7 +66,9 @@ model Registration {
   motherKovil           String?
   motherPirivu          String?
   sangamMember          Boolean             @default(false)
-  // Name of the relative who belongs to the Sangam; the form requires it when sangamMember is ticked.
+  // Name of the Nagarathar Sangam the player belongs to; the form requires it when sangamMember is ticked.
+  sangamName            String?
+  // Older registrations (before sangamName): the relative who belongs to the Sangam. No longer asked.
   sangamRelativeName    String?
   // Legacy base64 fields from the single-page form — kept for historical rows, no longer written to.
   aadhaarImageData      String?

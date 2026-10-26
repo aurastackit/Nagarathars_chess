@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ageCategoryLabel } from "@/lib/age-category";
 import { formatDateTimeIST } from "@/lib/format";
 import { AGE_PROOF_TYPES } from "@/lib/registration-schema";
+import { pirivuLabel } from "@/lib/kovils";
 import { findDuplicates, istDateRange, type PlayerFilters } from "@/lib/player-filters";
 
 /** Prisma filter for everything except the duplicates-only flag (which needs a second pass). */
@@ -39,7 +40,11 @@ function orderBy(f: PlayerFilters): Prisma.RegistrationOrderByWithRelationInput[
     ? { [f.sort]: { sort: f.dir, nulls: "last" } }
     : { [f.sort]: f.dir };
   // Ties broken by submission time (then id) so paging is stable.
-  return [first, { registeredAt: "desc" }, { id: "asc" }] as Prisma.RegistrationOrderByWithRelationInput[];
+  return [
+    first,
+    { registeredAt: "desc" },
+    { id: "asc" },
+  ] as Prisma.RegistrationOrderByWithRelationInput[];
 }
 
 /**
@@ -163,7 +168,7 @@ export async function registrationsExportTable(f: PlayerFilters, ids?: string[])
     "Mother Kovil",
     "Mother Pirivu",
     "Sangam member",
-    "Sangam relative",
+    "Sangam name",
     "Age proof type",
     "Age proof uploaded",
     "Passport photo uploaded",
@@ -202,16 +207,17 @@ export async function registrationsExportTable(f: PlayerFilters, ids?: string[])
       r.fideId ?? "",
       r.native ?? "",
       r.kovil ?? "",
-      r.pirivu ?? "",
+      pirivuLabel(r.kovil, r.pirivu),
       r.fatherName ?? "",
       r.motherName ?? "",
       r.fatherGrandparents ?? "",
       r.motherGrandparents ?? "",
       r.motherNative ?? "",
       r.motherKovil ?? "",
-      r.motherPirivu ?? "",
+      pirivuLabel(r.motherKovil, r.motherPirivu),
       r.sangamMember ? "Yes" : "No",
-      r.sangamRelativeName ?? "",
+      // Older registrations named a relative instead of the Sangam.
+      r.sangamMember ? (r.sangamName ?? r.sangamRelativeName ?? "") : "",
       r.ageProofType ? (AGE_PROOF_LABEL[r.ageProofType] ?? r.ageProofType) : "",
       r.ageProofKey || r.aadhaarImageData ? "Yes" : "No",
       r.passportPhotoKey || r.passportPhotoData ? "Yes" : "No",

@@ -57,7 +57,7 @@ const ATTENTION_RULES: [RegExp, FieldName[]][] = [
   [/phone|mobile|contact number/i, ["phone"]],
   [/\bgender\b/i, ["gender"]],
   [/full name|player'?s name|spelling of (the|your) name|name is (wrong|misspel)/i, ["fullName"]],
-  [/sangam/i, ["sangamMember", "sangamRelativeName"]],
+  [/sangam/i, ["sangamMember", "sangamName"]],
   [/guardian|parent'?s? consent/i, ["guardianName", "guardianConsent"]],
   [/rating|fide/i, ["rating", "fideId"]],
 ];
@@ -93,7 +93,7 @@ export function registrationToFormValues(r: {
   motherKovil: string | null;
   motherPirivu: string | null;
   sangamMember: boolean;
-  sangamRelativeName: string | null;
+  sangamName: string | null;
   ageProofType: string | null;
   ageProofKey: string | null;
   passportPhotoKey: string | null;
@@ -132,7 +132,7 @@ export function registrationToFormValues(r: {
     motherKovil: s(r.motherKovil),
     motherPirivu: s(r.motherPirivu),
     sangamMember: r.sangamMember,
-    sangamRelativeName: s(r.sangamRelativeName),
+    sangamName: s(r.sangamName),
     ageProofType: proof,
     ageProofKey: s(r.ageProofKey),
     passportPhotoKey: s(r.passportPhotoKey),

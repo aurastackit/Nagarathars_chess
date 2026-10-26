@@ -1,12 +1,14 @@
 import { z } from "@/lib/zod";
 import { mightBeMinor } from "@/lib/age-category";
-import { KOVILS } from "@/lib/kovils";
+import { KOVILS, NO_PIRIVU, kovilWithoutPirivus } from "@/lib/kovils";
 
 // Letters in any script (names are often written in Tamil too) plus the
 // punctuation real names and places use.
 const PERSON_NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u;
 const PLACE_NAME = /^[\p{L}\p{M}][\p{L}\p{M} .,'-]*$/u;
 const NAME_LIST = /^[\p{L}\p{M}][\p{L}\p{M} .,'&/-]*$/u;
+// A Sangam's name may carry a number or brackets, e.g. "Chennai Nagarathar Sangam (South)".
+const SANGAM_NAME = /^[\p{L}\p{M}\d][\p{L}\p{M}\d .,'&()/-]*$/u;
 
 // Indian mobile numbers: exactly 10 digits, starting 6-9 (the form strips +91 / 0).
 const INDIAN_MOBILE = /^[6-9]\d{9}$/;
@@ -37,24 +39,29 @@ function placeName(enterMessage: string, label: string) {
     .regex(PLACE_NAME, `${label} can only have letters, spaces and . , ' -`);
 }
 
-/** A list of names (e.g. grandparents); may be left empty, checked only when filled in. */
-function optionalNameList(label: string) {
-  return z
-    .string()
-    .trim()
-    .max(120, `${label} is too long`)
-    .refine(
-      (v) => v === "" || NAME_LIST.test(v),
-      `${label} can only have letters, spaces and . , ' & / -`
-    )
-    .optional();
+/** A required list of names (e.g. grandparents): letters, spaces and . , ' & / - only. */
+function nameList(enterMessage: string, label: string) {
+  return (
+    z
+      .string()
+      .trim()
+      .min(2, enterMessage)
+      .max(120, `${label} is too long`)
+      // Checked only once something is typed, so an empty field shows just "Enter …".
+      .refine(
+        (v) => v.length < 2 || NAME_LIST.test(v),
+        `${label} can only have letters, spaces and . , ' & / -`
+      )
+  );
 }
 
 /**
- * The wizard's field set as one schema, shared by the form and the register
- * API. Everything is required except the Sangam tick box, grandparents' names, rating and FIDE ID
- * (which most local players don't have: they're checked only when filled in).
- * The age category isn't a field: it's worked out from the year of birth.
+ * The wizard's field set as one schema, shared by the form, the register API
+ * and the self-service update API. Everything is required except the Sangam
+ * tick box, rating and FIDE ID (which most local players don't have: they're
+ * checked only when filled in). A Pirivu is asked only for a Kovil that has
+ * Pirivus; otherwise "NA" is saved. The age category isn't a field: it's
+ * worked out from the year of birth.
  */
 export function createRegistrationWizardSchema() {
   const thisYear = new Date().getFullYear();
@@ -117,21 +124,27 @@ export function createRegistrationWizardSchema() {
         // Step 3: Family
         fatherName: personName("Enter your father's name", "Father's name"),
         motherName: personName("Enter your mother's name", "Mother's name"),
-        // Optional: may be left blank, checked only when filled in.
-        fatherGrandparents: optionalNameList("Grandparents' names"),
-        motherGrandparents: optionalNameList("Grandparents' names"),
+        // Required (registrations from before this rule are asked for them on their next update).
+        fatherGrandparents: nameList(
+          "Enter your father side grandparents' names",
+          "Grandparents' names"
+        ),
+        motherGrandparents: nameList(
+          "Enter your mother side grandparents' names",
+          "Grandparents' names"
+        ),
 
-        // Step 4: Community
+        // Step 4: Community. Each Pirivu is checked against its Kovil below.
         native: placeName("Enter your native place", "Native place"),
         kovil: z.string().refine((v) => KOVILS.some((k) => k.label === v), "Select your Kovil"),
-        pirivu: z.string().min(1, "Select your Pirivu"),
+        pirivu: z.string(),
         motherNative: placeName("Enter your mother's native place", "Native place"),
         motherKovil: z
           .string()
           .refine((v) => KOVILS.some((k) => k.label === v), "Select your mother's Kovil"),
-        motherPirivu: z.string().min(1, "Select your mother's Pirivu"),
+        motherPirivu: z.string(),
         sangamMember: z.boolean(),
-        sangamRelativeName: z.string().trim().optional(),
+        sangamName: z.string().trim().optional(),
 
         // Step 5: Documents
         ageProofType: z
@@ -150,6 +163,7 @@ export function createRegistrationWizardSchema() {
       })
       .superRefine((data, ctx) => {
         // A Pirivu belongs to a Kovil: it has to be one of the chosen Kovil's.
+        // A Kovil without Pirivus needs none (saved as "NA" below).
         const pairs = [
           { kovil: data.kovil, pirivu: data.pirivu, path: "pirivu", message: "Select your Pirivu" },
           {
@@ -161,25 +175,25 @@ export function createRegistrationWizardSchema() {
         ] as const;
         for (const { kovil, pirivu, path, message } of pairs) {
           const match = KOVILS.find((k) => k.label === kovil);
-          if (match && !match.pirivus.includes(pirivu)) {
+          if (match && match.pirivus.length > 0 && !match.pirivus.includes(pirivu)) {
             ctx.addIssue({ code: "custom", message, path: [path] });
           }
         }
 
-        // The tick box is optional; ticking it makes the relative's name required.
+        // The tick box is optional; ticking it makes the Sangam's name required.
         if (data.sangamMember) {
-          const relative = data.sangamRelativeName ?? "";
-          if (relative.length < 2) {
+          const sangam = data.sangamName ?? "";
+          if (sangam.length < 2) {
             ctx.addIssue({
               code: "custom",
-              message: "Enter your relative's name",
-              path: ["sangamRelativeName"],
+              message: "Enter the name of your Sangam",
+              path: ["sangamName"],
             });
-          } else if (relative.length > 80 || !PERSON_NAME.test(relative)) {
+          } else if (sangam.length > 120 || !SANGAM_NAME.test(sangam)) {
             ctx.addIssue({
               code: "custom",
-              message: "Relative's name can only have letters, spaces and . ' -",
-              path: ["sangamRelativeName"],
+              message: "Sangam name can only have letters, numbers, spaces and . , ' & ( ) / -",
+              path: ["sangamName"],
             });
           }
         }
@@ -210,7 +224,14 @@ export function createRegistrationWizardSchema() {
         }
       })
       // The age category and the minor rule only need the year, so hand it on ready-made.
-      .transform((data) => ({ ...data, birthYear: Number(data.dob.slice(0, 4)) }))
+      // A Kovil without Pirivus stores "NA" (whatever the hidden field held).
+      .transform((data) => ({
+        ...data,
+        pirivu: kovilWithoutPirivus(data.kovil) ? NO_PIRIVU : data.pirivu,
+        motherPirivu: kovilWithoutPirivus(data.motherKovil) ? NO_PIRIVU : data.motherPirivu,
+        sangamName: data.sangamMember ? data.sangamName : "",
+        birthYear: Number(data.dob.slice(0, 4)),
+      }))
   );
 }
 
@@ -249,7 +270,7 @@ export type RegistrationWizardValues = {
   motherKovil: string;
   motherPirivu: string;
   sangamMember: boolean;
-  sangamRelativeName?: string;
+  sangamName?: string;
   ageProofType: "aadhaar_masked" | "birth_certificate" | "school_id" | "";
   ageProofKey: string;
   passportPhotoKey: string;
@@ -282,7 +303,7 @@ export const STEP_FIELDS: Record<number, (keyof RegistrationWizardValues)[]> = {
     "motherKovil",
     "motherPirivu",
     "sangamMember",
-    "sangamRelativeName",
+    "sangamName",
   ],
   4: [
     "ageProofType",

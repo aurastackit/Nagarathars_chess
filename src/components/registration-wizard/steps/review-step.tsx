@@ -2,6 +2,7 @@ import { useFormContext } from "react-hook-form";
 import { AGE_CATEGORIES, ageByYear, naturalAgeCategory } from "@/lib/age-category";
 import { AGE_PROOF_TYPES, type RegistrationWizardValues } from "@/lib/registration-schema";
 import { capitalizeWords } from "@/lib/text";
+import { pirivuLabel } from "@/lib/kovils";
 
 function Row({ label, value }: { label: string; value?: string | number | boolean | null }) {
   if (value === undefined || value === null || value === "" || value === false) return null;
@@ -51,11 +52,12 @@ export function ReviewStep({
   const { watch } = useFormContext<RegistrationWizardValues>();
   const v = watch();
   const birthYear = Number((v.dob ?? "").slice(0, 4));
-  const category = Number.isInteger(birthYear) && birthYear > 0
-    ? AGE_CATEGORIES.find(
-        (c) => c.value === naturalAgeCategory(ageByYear(birthYear, tournamentStartDate))
-      )
-    : undefined;
+  const category =
+    Number.isInteger(birthYear) && birthYear > 0
+      ? AGE_CATEGORIES.find(
+          (c) => c.value === naturalAgeCategory(ageByYear(birthYear, tournamentStartDate))
+        )
+      : undefined;
 
   return (
     <div className="space-y-4">
@@ -87,12 +89,12 @@ export function ReviewStep({
       <ReviewGroup title="Community" onEdit={() => onEditStep(3)}>
         <Row label="Native" value={v.native} />
         <Row label="Kovil" value={v.kovil} />
-        <Row label="Pirivu" value={v.pirivu} />
+        <Row label="Pirivu" value={pirivuLabel(v.kovil, v.pirivu)} />
         <Row label="Mother native" value={v.motherNative} />
         <Row label="Mother Kovil" value={v.motherKovil} />
-        <Row label="Mother Pirivu" value={v.motherPirivu} />
+        <Row label="Mother Pirivu" value={pirivuLabel(v.motherKovil, v.motherPirivu)} />
         <Row label="Sangam member" value={v.sangamMember} />
-        <Row label="Sangam relative" value={v.sangamMember ? v.sangamRelativeName : undefined} />
+        <Row label="Sangam name" value={v.sangamMember ? v.sangamName : undefined} />
       </ReviewGroup>
 
       <ReviewGroup title="Documents" onEdit={() => onEditStep(4)}>

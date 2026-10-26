@@ -115,7 +115,7 @@ test("a stored registration becomes the update form's values", () => {
     motherKovil: null,
     motherPirivu: null,
     sangamMember: false,
-    sangamRelativeName: null,
+    sangamName: null,
     ageProofType: "legacy_value",
     ageProofKey: "registrations/x/ageProof-1.jpg",
     passportPhotoKey: null,

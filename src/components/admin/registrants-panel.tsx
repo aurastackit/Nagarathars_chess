@@ -6,7 +6,7 @@ import type { Registration } from "@prisma/client";
 import { Badge, Card, EmptyState, Select } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { AGE_CATEGORIES, ageCategoryLabel } from "@/lib/age-category";
-import { KOVILS } from "@/lib/kovils";
+import { KOVILS, pirivuLabel } from "@/lib/kovils";
 import { registrationAdminHref } from "@/lib/admin-links";
 
 const STATUS_OPTIONS = [
@@ -191,12 +191,12 @@ export function RegistrantsPanel({
                     <td className="px-4 py-2">{r.rating ?? "—"}</td>
                     <td className="px-4 py-2">{r.fideId ?? "—"}</td>
                     <td className="px-4 py-2">{r.kovil ?? "—"}</td>
-                    <td className="px-4 py-2">{r.pirivu ?? "—"}</td>
+                    <td className="px-4 py-2">{pirivuLabel(r.kovil, r.pirivu) || "—"}</td>
                     <td className="px-4 py-2">{r.fatherName ?? "—"}</td>
                     <td className="px-4 py-2">{r.motherName ?? "—"}</td>
                     <td className="px-4 py-2">
                       {r.sangamMember
-                        ? `Yes${r.sangamRelativeName ? ` (${r.sangamRelativeName})` : ""}`
+                        ? `Yes${(r.sangamName ?? r.sangamRelativeName) ? ` (${r.sangamName ?? r.sangamRelativeName})` : ""}`
                         : "No"}
                     </td>
                     <td className="px-4 py-2">
