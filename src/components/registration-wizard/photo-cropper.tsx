@@ -1,23 +1,39 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Cropper, { type Area } from "react-easy-crop";
+import Cropper, {
+  getInitialCropFromCroppedAreaPixels,
+  type Area,
+  type MediaSize,
+  type Point,
+} from "react-easy-crop";
 import { Modal } from "@/components/modal";
 import { Button } from "@/components/ui";
 import { OvalGuide } from "@/components/registration-wizard/oval-guide";
 import { detectFace } from "@/lib/face-detect";
-import { ASPECT, MAX_ZOOM, MIN_ZOOM, OUTPUT, autoFitArea, type Size } from "@/lib/photo-crop";
+import {
+  ASPECT,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  OUTPUT,
+  autoFitArea,
+  coverArea,
+  type Size,
+} from "@/lib/photo-crop";
 
 /** The live preview of the result (4:5, like the saved photo). */
 const PREVIEW = { w: 96, h: 120 };
+/** How long the move to the auto-fit takes once the face is found. */
+const FIT_ANIMATION_MS = 300;
 
 /**
  * Crop a passport photo (react-easy-crop does the gestures): drag to move,
  * pinch / mouse wheel / slider to zoom. The frame is the 4:5 crop itself and
  * the photo always covers it (slider from "just covers" to 3×), so there are
- * never empty edges. It opens auto-fitted to the face (lib/face-detect,
- * lib/photo-crop); Reset goes back there. A live preview shows exactly what's
- * saved: a 600 × 750 JPEG.
+ * never empty edges. The photo shows at once, centred; the face is looked for
+ * in the background (lib/face-detect) and, unless the player has already
+ * moved it, the photo glides to the auto-fit (lib/photo-crop). Reset goes back
+ * to the auto-fit. A live preview shows exactly what's saved: a 600 × 750 JPEG.
  */
 export function PhotoCropper({
   file,
@@ -32,36 +48,112 @@ export function PhotoCropper({
     url: string;
     image: HTMLImageElement;
     size: Size;
-    start: Area;
   } | null>(null);
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(MIN_ZOOM);
   const [area, setArea] = useState<Area | null>(null);
+  // The auto-fit, once the face is found (null until then, or when there's none).
+  const [fit, setFit] = useState<Area | null>(null);
+  const [mediaSize, setMediaSize] = useState<MediaSize | null>(null);
+  const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
   // Bumped by Reset: remounting the cropper puts it back at the auto-fit.
   const [resetKey, setResetKey] = useState(0);
   const [face, setFace] = useState<"finding" | "found" | "none">("finding");
+  // The player moved the photo before the face was found: their position is kept.
+  const [movedFirst, setMovedFirst] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const latestArea = useRef<Area | null>(null);
+  // Where the photo is now (kept in step with crop/zoom) and whether the fit has run.
+  const view = useRef({ crop: { x: 0, y: 0 }, zoom: MIN_ZOOM });
+  const fitStarted = useRef(false);
+  const moved = useRef(false);
+  const frame = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = async () => {
-      const size = { w: img.naturalWidth, h: img.naturalHeight };
-      const found = await detectFace(img);
+    img.onload = () => {
       if (cancelled) return;
-      setFace(found ? "found" : "none");
-      setSource({ url, image: img, size, start: autoFitArea(size, found) });
+      const size = { w: img.naturalWidth, h: img.naturalHeight };
+      setError(null);
+      setSource({ url, image: img, size });
+      void detectFace(img).then((found) => {
+        if (cancelled) return;
+        setFace(found ? "found" : "none");
+        if (found) setFit(autoFitArea(size, found));
+      });
     };
-    img.onerror = () => setError("This image can't be opened. Please choose a JPG or PNG photo.");
+    img.onerror = () => {
+      // A cancelled run (e.g. React's double effect in development) isn't a broken photo.
+      if (!cancelled) setError("This image can't be opened. Please choose a JPG or PNG photo.");
+    };
     img.src = url;
     return () => {
       cancelled = true;
       URL.revokeObjectURL(url);
     };
   }, [file]);
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  // Glide to the auto-fit once the face, the photo and the frame are all known —
+  // unless the player has already moved the photo.
+  useEffect(() => {
+    if (!fit || !mediaSize || !frameSize || fitStarted.current || moved.current) return;
+    fitStarted.current = true;
+    const target = getInitialCropFromCroppedAreaPixels(
+      fit,
+      mediaSize,
+      0,
+      frameSize,
+      MIN_ZOOM,
+      MAX_ZOOM
+    );
+    const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = { crop: { ...view.current.crop }, zoom: view.current.zoom };
+    const start = performance.now();
+    const step = (now: number) => {
+      if (moved.current) return;
+      const t = instant ? 1 : Math.min(1, (now - start) / FIT_ANIMATION_MS);
+      const e = 1 - (1 - t) ** 3;
+      const next = {
+        crop: {
+          x: from.crop.x + (target.crop.x - from.crop.x) * e,
+          y: from.crop.y + (target.crop.y - from.crop.y) * e,
+        },
+        zoom: from.zoom + (target.zoom - from.zoom) * e,
+      };
+      view.current = next;
+      setCrop(next.crop);
+      setZoom(next.zoom);
+      if (t < 1) frame.current = requestAnimationFrame(step);
+    };
+    frame.current = requestAnimationFrame(step);
+  }, [fit, mediaSize, frameSize]);
+
+  function onCropChange(next: Point) {
+    view.current = { ...view.current, crop: next };
+    setCrop(next);
+  }
+  function onZoomChange(next: number) {
+    view.current = { ...view.current, zoom: next };
+    setZoom(next);
+  }
+  /** The player took over: an auto-fit that hasn't started yet won't move the photo. */
+  function playerMoved() {
+    if (!fitStarted.current && !moved.current) setMovedFirst(true);
+    moved.current = true;
+  }
+
+  /** Back to the auto-fit (or centred, if the face is still being looked for — it glides there when found). */
+  function reset() {
+    cancelAnimationFrame(frame.current);
+    moved.current = false;
+    setMovedFirst(false);
+    setResetKey((k) => k + 1);
+  }
 
   function onAreaChange(_: Area, pixels: Area) {
     latestArea.current = pixels;
@@ -102,6 +194,15 @@ export function PhotoCropper({
   }
 
   const previewScale = area ? PREVIEW.w / area.width : 0;
+  const hint = !source
+    ? ""
+    : face === "finding"
+      ? "Finding your face…"
+      : face === "none"
+        ? "We couldn't find a face — please adjust the photo."
+        : movedFirst
+          ? "Face found — press Reset to centre it."
+          : "We centred your face — adjust if needed.";
 
   return (
     <Modal title="Crop your passport photo" onClose={onCancel} wide>
@@ -113,16 +214,11 @@ export function PhotoCropper({
         முகம் நீள்வட்டத்தின் நடுவில் தெளிவாகத் தெரியும்படி படத்தை நகர்த்திப் பெரிதாக்கவும்.
       </p>
       <p
-        className={`mt-2 min-h-4 text-xs font-medium ${face === "none" ? "text-gold-ink" : "text-green-800"}`}
+        className={`mt-2 min-h-4 text-xs font-medium ${face === "found" ? "text-green-800" : face === "none" ? "text-gold-ink" : "text-foreground/60"}`}
         role="status"
+        aria-live="polite"
       >
-        {!source && !error
-          ? "Finding your face…"
-          : face === "found"
-            ? "We centred your face — adjust if needed."
-            : face === "none"
-              ? "We couldn't find a face — please adjust the photo."
-              : ""}
+        {hint}
       </p>
 
       {/* The frame is the crop: 4:5, always covered by the photo. */}
@@ -142,10 +238,13 @@ export function PhotoCropper({
               maxZoom={MAX_ZOOM}
               objectFit="cover"
               showGrid={false}
-              initialCroppedAreaPixels={source.start}
-              onCropChange={setCrop}
-              onZoomChange={setZoom}
+              initialCroppedAreaPixels={fit ?? coverArea(source.size)}
+              onCropChange={onCropChange}
+              onZoomChange={onZoomChange}
               onCropAreaChange={onAreaChange}
+              onMediaLoaded={setMediaSize}
+              onCropSizeChange={setFrameSize}
+              onInteractionStart={playerMoved}
               mediaProps={{ alt: "Your photo" }}
               cropperProps={{
                 "aria-label":
@@ -194,7 +293,10 @@ export function PhotoCropper({
               max={MAX_ZOOM}
               step={0.01}
               value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
+              onChange={(e) => {
+                playerMoved();
+                onZoomChange(Number(e.target.value));
+              }}
               disabled={!source}
               className="h-11 min-w-0 flex-1 accent-[var(--charcoal)]"
             />
@@ -211,12 +313,7 @@ export function PhotoCropper({
         <Button type="button" onClick={save} disabled={!area || saving} className="sm:order-last">
           {saving ? "Saving…" : "Use photo"}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setResetKey((k) => k + 1)}
-          disabled={!source || saving}
-        >
+        <Button type="button" variant="outline" onClick={reset} disabled={!source || saving}>
           Reset
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>

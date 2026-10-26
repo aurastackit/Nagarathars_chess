@@ -20,12 +20,40 @@ const DETECT_TIMEOUT_MS = 10_000;
 /**
  * Finds the main face in a photo, in the photo's own pixels, or null. Uses the
  * browser's FaceDetector where there is one (Chrome on Android and macOS);
- * otherwise BlazeFace (TensorFlow.js, WebGL), loaded only when a photo is
- * cropped, with its model served from /models/blazeface. Never throws: no face
- * just means the player places the photo by hand.
+ * otherwise BlazeFace (TensorFlow.js, WebGL), loaded on the photo step only,
+ * with its model served from /models/blazeface. Never throws: no face just
+ * means the player places the photo by hand.
  */
 export async function detectFace(image: HTMLImageElement): Promise<FaceBox | null> {
   return (await nativeDetect(image)) ?? (await withTimeout(blazeDetect(image), DETECT_TIMEOUT_MS));
+}
+
+let preloading = false;
+
+/**
+ * Starts fetching the fallback detector (script + model) when the browser is
+ * idle, so it's usually ready before a photo is picked; kept for the rest of
+ * the visit. Nothing to fetch where the browser has its own FaceDetector.
+ */
+export function preloadFaceDetector() {
+  if (preloading || typeof window === "undefined") return;
+  preloading = true;
+  if ((window as unknown as { FaceDetector?: unknown }).FaceDetector) return;
+  const start = () => {
+    import("@/lib/face-detect-blazeface")
+      .then((m) => m.warmUp())
+      .catch(() => {
+        // Not available right now (offline, no WebGL): tried again when a photo is cropped.
+        preloading = false;
+      });
+  };
+  const idle = (
+    window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    }
+  ).requestIdleCallback;
+  if (idle) idle(start, { timeout: 4000 });
+  else setTimeout(start, 1500);
 }
 
 async function nativeDetect(image: HTMLImageElement): Promise<FaceBox | null> {

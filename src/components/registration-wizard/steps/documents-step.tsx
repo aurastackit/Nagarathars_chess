@@ -17,6 +17,7 @@ import {
 } from "@/components/registration-wizard/file-upload-field";
 import { PhotoCropper } from "@/components/registration-wizard/photo-cropper";
 import { CameraCapture } from "@/components/registration-wizard/camera-capture";
+import { preloadFaceDetector } from "@/lib/face-detect";
 
 type Cropping = { file: File; resolve: (cropped: File) => void; reject: (err: Error) => void };
 type Capturing = {
@@ -52,6 +53,11 @@ export function DocumentsStep({
   const [capturing, setCapturing] = useState<Capturing | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoInfo, setPhotoInfo] = useState<UploadInfo | undefined>();
+
+  // Fetch the face detector in idle time, so it's ready by the time a photo is chosen.
+  useEffect(() => {
+    preloadFaceDetector();
+  }, []);
 
   // Free the preview's object URL when it's replaced or the step goes away.
   useEffect(

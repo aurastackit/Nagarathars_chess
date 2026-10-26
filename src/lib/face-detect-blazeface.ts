@@ -22,6 +22,18 @@ function getModel() {
   return model;
 }
 
+/**
+ * Gets the detector fully ready ahead of the first photo (see preloadFaceDetector):
+ * loads the backend and the model, then runs it once on a blank image, because
+ * the first run also compiles its WebGL programs — the slowest part.
+ */
+export async function warmUp() {
+  const blank = document.createElement("canvas");
+  blank.width = 128;
+  blank.height = 128;
+  await (await getModel()).estimateFaces(blank, false);
+}
+
 /** The most likely face in the canvas (canvas pixels), with the eye line, or null. */
 export async function findFace(canvas: HTMLCanvasElement): Promise<FaceBox | null> {
   const faces = await (await getModel()).estimateFaces(canvas, false);

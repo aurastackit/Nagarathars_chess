@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import type { RegistrationWizardValues } from "@/lib/registration-schema";
 import { Button, Input, Label } from "@/components/ui";
@@ -8,6 +8,22 @@ import { Modal } from "@/components/modal";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The first form field after `el` on the page (outside any dialog), e.g. Phone after Email. */
+function nextFieldAfter(el: HTMLElement | null) {
+  if (!el) return null;
+  const fields = document.querySelectorAll<HTMLElement>(
+    "input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])"
+  );
+  return (
+    [...fields].find(
+      (f) =>
+        !el.contains(f) &&
+        !f.closest("[role=dialog]") &&
+        Boolean(el.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ) ?? null
+  );
+}
 
 /**
  * Sits next to the registration wizard's Email field. Sends and checks an
@@ -36,6 +52,26 @@ export function EmailVerifyButton({
   const [error, setError] = useState<string | null>(null);
   // Set when this email already has an approved registration in the tournament.
   const [approved, setApproved] = useState<{ registrationNo: string | null } | null>(null);
+
+  // The Verify button disables itself while a code is sent, so the dialog can't hand
+  // focus back to it: it's put back here once the dialog has closed and the button
+  // is enabled again (or on the next field, once the email is verified).
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const verifyRef = useRef<HTMLButtonElement>(null);
+  const focusAfterClose = useRef<HTMLElement | "verify" | null>(null);
+  useEffect(() => {
+    if (modalOpen || approved || sending || !focusAfterClose.current) return;
+    const target =
+      focusAfterClose.current === "verify" ? verifyRef.current : focusAfterClose.current;
+    focusAfterClose.current = null;
+    // After the dialog's own clean-up has run.
+    requestAnimationFrame(() => target?.focus());
+  }, [modalOpen, approved, sending]);
+
+  function closeDialog() {
+    focusAfterClose.current = "verify";
+    setModalOpen(false);
+  }
 
   async function handleSendCode() {
     setError(null);
@@ -86,6 +122,8 @@ export function EmailVerifyButton({
         setError(body?.error ?? "Invalid or expired code");
         return;
       }
+      // Verified: the button gives way to "✓ Verified", so focus moves on to the next field.
+      focusAfterClose.current = nextFieldAfter(wrapRef.current) ?? "verify";
       onVerified(email.toLowerCase());
       setModalOpen(false);
     } finally {
@@ -102,8 +140,9 @@ export function EmailVerifyButton({
   }
 
   return (
-    <div className="flex flex-none flex-col items-start gap-1">
+    <div ref={wrapRef} className="flex flex-none flex-col items-start gap-1">
       <button
+        ref={verifyRef}
         type="button"
         disabled={!isValidEmail || sending}
         onClick={handleSendCode}
@@ -140,7 +179,7 @@ export function EmailVerifyButton({
       )}
 
       {modalOpen && (
-        <Modal title="Verify your email" onClose={() => setModalOpen(false)}>
+        <Modal title="Verify your email" onClose={closeDialog}>
           <p className="text-sm text-muted">
             Enter the 6-digit code we sent to <strong>{email}</strong>.
           </p>
