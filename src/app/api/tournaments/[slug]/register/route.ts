@@ -3,7 +3,10 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SEAT_HOLDING_STATUSES, isRegistrableStatus } from "@/lib/tournament-status";
 import { ageByYear, naturalAgeCategory } from "@/lib/age-category";
-import { createRegistrationWizardSchema } from "@/lib/registration-schema";
+import {
+  createRegistrationWizardSchema,
+  parseRegistrationSubmission,
+} from "@/lib/registration-schema";
 import { emailRegistration } from "@/lib/registration-notify";
 import { TRANSACTION_TIMEOUTS, nextRegistrationNo } from "@/lib/registration-number";
 import { recordRegistrationEvent } from "@/lib/registration-events";
@@ -86,16 +89,17 @@ async function register(slug: string, body: unknown) {
     );
   }
 
-  const parsed = createRegistrationWizardSchema().safeParse(body);
-  if (!parsed.success) {
+  const parsed = parseRegistrationSubmission(body, tournament.startDate);
+  if (!parsed.ok) {
+    // Too young for this tournament: an expected answer (the form says so too).
+    if (parsed.tooYoung) {
+      return NextResponse.json({ error: parsed.message }, { status: parsed.status });
+    }
     // The wizard checks every field before it submits, so the server rejecting
     // the data means the two disagree (as on 14 Oct) — nobody can register.
-    const issue = parsed.error.issues[0];
     return unexpected(
-      400,
-      issue
-        ? `${issue.message}${issue.path.length ? ` (${issue.path.join(".")})` : ""}`
-        : "Invalid input",
+      parsed.status,
+      `${parsed.message}${parsed.path.length ? ` (${parsed.path.join(".")})` : ""}`,
       slug
     );
   }

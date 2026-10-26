@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRegistrationWizardSchema } from "./registration-schema";
+import { createRegistrationWizardSchema, parseRegistrationSubmission } from "./registration-schema";
+import { ageRangeLabel } from "./age-category";
 import { KOVILS } from "./kovils";
 
 // What the wizard sends end to end is tested in registration-payload.test.ts.
@@ -116,4 +117,48 @@ test("Sangam name is required only when the Sangam box is ticked", () => {
   // Unticked: anything left over is dropped.
   const off = createRegistrationWizardSchema().safeParse({ ...valid, sangamName: "Leftover" });
   assert.equal(off.success && off.data.sangamName, "");
+});
+
+test("minimum age 5 in the tournament year: a 27 Dec 2026 tournament takes players born in 2021 or earlier", () => {
+  const start = new Date("2026-12-27T00:00:00Z");
+  const message =
+    "Players must be at least 5 years old in the tournament year (born in 2021 or earlier).";
+  const parse = (dob: string) => createRegistrationWizardSchema(start).safeParse({ ...valid, dob });
+
+  // Age 5 (born 2021, even on 31 Dec) is accepted; age 4 (born 2022, even on 1 Jan) is not.
+  assert.ok(parse("2021-12-31").success);
+  assert.ok(parse("2021-01-01").success);
+  const four = parse("2022-01-01");
+  assert.ok(!four.success);
+  assert.equal(!four.success && four.error.issues[0].path.join("."), "dob");
+  assert.equal(!four.success && four.error.issues[0].message, message);
+  // Much younger still gets the same clear message first.
+  const two = parse("2024-06-01");
+  assert.equal(!two.success && two.error.issues[0].message, message);
+});
+
+test("the server rejects an under-5 submission with the same message (status 400)", () => {
+  const start = new Date("2026-12-27T00:00:00Z");
+  const tooYoung = parseRegistrationSubmission({ ...valid, dob: "2022-03-15" }, start);
+  assert.deepEqual(
+    tooYoung.ok
+      ? null
+      : { status: tooYoung.status, tooYoung: tooYoung.tooYoung, path: tooYoung.path },
+    { status: 400, tooYoung: true, path: ["dob"] }
+  );
+  assert.equal(
+    !tooYoung.ok && tooYoung.message,
+    "Players must be at least 5 years old in the tournament year (born in 2021 or earlier)."
+  );
+  const fine = parseRegistrationSubmission({ ...valid, dob: "2021-03-15" }, start);
+  assert.ok(fine.ok);
+  // Any other problem isn't flagged as the age rule.
+  const other = parseRegistrationSubmission({ ...valid, phone: "123" }, start);
+  assert.ok(!other.ok && !other.tooYoung);
+});
+
+test("age ranges start at the minimum age", () => {
+  assert.equal(ageRangeLabel("under_11"), "5 to 10 years");
+  assert.equal(ageRangeLabel("11_to_18"), "11 to 18 years");
+  assert.equal(ageRangeLabel("above_19"), "19 years and above");
 });

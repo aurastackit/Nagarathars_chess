@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isReadOnly, readOnlyResponse } from "@/lib/read-only";
 import { getOwnedRegistration, getPlayerEmail } from "@/lib/player-session";
-import { createRegistrationWizardSchema } from "@/lib/registration-schema";
+import { parseRegistrationSubmission } from "@/lib/registration-schema";
 import { ageByYear, naturalAgeCategory } from "@/lib/age-category";
 import { canPlayerEdit, isAcceptableUploadKey } from "@/lib/self-service";
 import { normalizeStatus } from "@/lib/registration-status";
@@ -68,11 +68,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const body = await req.json().catch(() => null);
   // The email is how the player signed in: it can't be changed here.
-  const parsed = createRegistrationWizardSchema().safeParse({ ...body, email: r.email });
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    return fail(issue?.message ?? "Please check the form", 400, { field: issue?.path?.[0] });
-  }
+  const parsed = parseRegistrationSubmission({ ...body, email: r.email }, r.tournament.startDate);
+  if (!parsed.ok) return fail(parsed.message, parsed.status, { field: parsed.path[0] });
   const d = parsed.data;
   if (
     !isAcceptableUploadKey(d.ageProofKey, "ageProof", r.tournament.slug, r.ageProofKey) ||

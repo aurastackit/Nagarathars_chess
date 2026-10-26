@@ -1,5 +1,5 @@
 import { z } from "@/lib/zod";
-import { mightBeMinor } from "@/lib/age-category";
+import { MIN_PLAYER_AGE, ageByYear, mightBeMinor, minimumAgeMessage } from "@/lib/age-category";
 import { KOVILS, NO_PIRIVU, kovilWithoutPirivus } from "@/lib/kovils";
 
 // Letters in any script (names are often written in Tamil too) plus the
@@ -61,9 +61,10 @@ function nameList(enterMessage: string, label: string) {
  * tick box, rating and FIDE ID (which most local players don't have: they're
  * checked only when filled in). A Pirivu is asked only for a Kovil that has
  * Pirivus; otherwise "NA" is saved. The age category isn't a field: it's
- * worked out from the year of birth.
+ * worked out from the year of birth. With the tournament's start date, players
+ * under MIN_PLAYER_AGE in the tournament year are turned away.
  */
-export function createRegistrationWizardSchema() {
+export function createRegistrationWizardSchema(tournamentStartDate?: Date) {
   const thisYear = new Date().getFullYear();
 
   return (
@@ -86,6 +87,16 @@ export function createRegistrationWizardSchema() {
           .trim()
           .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth")
           .refine((v) => isRealDate(v), "Enter a valid date of birth")
+          // Before the general year check, so a too-young player sees why. A malformed
+          // date (NaN year) is left to the checks above.
+          .refine(
+            (v) => {
+              if (!tournamentStartDate) return true;
+              const age = ageByYear(Number(v.slice(0, 4)), tournamentStartDate);
+              return Number.isNaN(age) || age >= MIN_PLAYER_AGE;
+            },
+            tournamentStartDate ? minimumAgeMessage(tournamentStartDate) : ""
+          )
           .refine((v) => {
             const year = Number(v.slice(0, 4));
             return year >= thisYear - 100 && year <= thisYear - 3;
@@ -239,6 +250,25 @@ export function createRegistrationWizardSchema() {
 function isRealDate(value: string) {
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * The register and update APIs' check of a submitted form: the wizard's schema
+ * for this tournament, so the server enforces exactly what the form does (the
+ * minimum age included) even if the form is bypassed. On failure, the first
+ * problem; `tooYoung` marks the minimum-age rule (an expected rejection).
+ */
+export function parseRegistrationSubmission(body: unknown, tournamentStartDate: Date) {
+  const parsed = createRegistrationWizardSchema(tournamentStartDate).safeParse(body);
+  if (parsed.success) return { ok: true as const, data: parsed.data };
+  const issue = parsed.error.issues[0];
+  return {
+    ok: false as const,
+    status: 400 as const,
+    message: issue?.message ?? "Invalid input",
+    path: issue?.path.map(String) ?? [],
+    tooYoung: issue?.path[0] === "dob" && issue.message === minimumAgeMessage(tournamentStartDate),
+  };
 }
 
 /**

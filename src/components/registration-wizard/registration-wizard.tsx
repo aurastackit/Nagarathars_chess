@@ -83,7 +83,7 @@ export function RegistrationWizard({
   }, [step]);
   const storageKey = `registration-draft:${tournamentSlug}`;
 
-  const schema = createRegistrationWizardSchema();
+  const schema = createRegistrationWizardSchema(tournamentStartDate);
   // The schema's input types are narrower than the raw HTML form state it
   // validates (e.g. `ageProofType` has no "" option, `birthYear` is turned into
   // a number) — cast the resolver rather than fight zod's inference for that.
@@ -269,6 +269,7 @@ export function RegistrationWizard({
               verifiedEmail={verifiedEmail}
               onEmailVerified={setVerifiedEmail}
               tournamentSlug={tournamentSlug}
+              tournamentStartDate={tournamentStartDate}
             />
           )}
           {step === 1 && <CategoryStep tournamentStartDate={tournamentStartDate} />}

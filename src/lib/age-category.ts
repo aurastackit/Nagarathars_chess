@@ -8,6 +8,19 @@ export const AGE_CATEGORY_VALUES = AGE_CATEGORIES.map((c) => c.value) as [string
 
 export type AgeCategoryValue = (typeof AGE_CATEGORIES)[number]["value"];
 
+/** The youngest a player can be to register: age in the tournament year (see ageByYear). */
+export const MIN_PLAYER_AGE = 5;
+
+/** The latest year of birth that can register for a tournament starting on `start`. */
+export function latestBirthYear(start: Date) {
+  return start.getUTCFullYear() - MIN_PLAYER_AGE;
+}
+
+/** What the form and both registration APIs say to a player who is too young. */
+export function minimumAgeMessage(start: Date) {
+  return `Players must be at least ${MIN_PLAYER_AGE} years old in the tournament year (born in ${latestBirthYear(start)} or earlier).`;
+}
+
 export function ageCategoryLabel(value: string | null | undefined) {
   return AGE_CATEGORIES.find((c) => c.value === value)?.label ?? "—";
 }
@@ -38,17 +51,17 @@ export function naturalAgeCategory(age: number): AgeCategoryValue {
 
 /**
  * The span of ages (in the tournament year) that land in a category, as text.
- * Worked out by asking naturalAgeCategory, so what players read can never
- * drift from the rule that actually assigns their category.
+ * Worked out by asking naturalAgeCategory (from the minimum age up), so what
+ * players read can never drift from the rules that actually apply.
  */
 export function ageRangeLabel(value: AgeCategoryValue) {
   const MAX_AGE = 120;
-  const ages = Array.from({ length: MAX_AGE + 1 }, (_, age) => age).filter(
-    (age) => naturalAgeCategory(age) === value
-  );
+  const ages = Array.from(
+    { length: MAX_AGE - MIN_PLAYER_AGE + 1 },
+    (_, i) => MIN_PLAYER_AGE + i
+  ).filter((age) => naturalAgeCategory(age) === value);
   const first = ages[0];
   const last = ages[ages.length - 1];
-  if (first === 0) return `Up to ${last} years`;
   if (last === MAX_AGE) return `${first} years and above`;
   return `${first} to ${last} years`;
 }

@@ -1,5 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import { sanitizePhone } from "@/lib/input-filters";
+import { latestBirthYear } from "@/lib/age-category";
 import type { RegistrationWizardValues } from "@/lib/registration-schema";
 import {
   ReadOnlyField,
@@ -15,6 +16,7 @@ export function PlayerStep({
   onEmailVerified,
   lockedEmail,
   tournamentSlug,
+  tournamentStartDate,
 }: {
   verifiedEmail?: string | null;
   onEmailVerified?: (email: string | null) => void;
@@ -22,6 +24,8 @@ export function PlayerStep({
   lockedEmail?: string;
   /** Lets the Verify button warn when this email is already approved for the tournament. */
   tournamentSlug?: string;
+  /** Caps the date picker at the latest date of birth old enough to play (MIN_PLAYER_AGE). */
+  tournamentStartDate?: Date;
 }) {
   const {
     register,
@@ -83,7 +87,7 @@ export function PlayerStep({
         error={errors.dob}
         required
         min={`${new Date().getFullYear() - 100}-01-01`}
-        max={`${new Date().getFullYear() - 3}-12-31`}
+        max={`${tournamentStartDate ? latestBirthYear(tournamentStartDate) : new Date().getFullYear() - 3}-12-31`}
         autoComplete="bday"
         helper="Day, month and year, as on your age proof. Your age category is worked out from it."
       />

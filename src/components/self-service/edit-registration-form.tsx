@@ -40,11 +40,9 @@ export function EditRegistrationForm({
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const resolver = zodResolver(createRegistrationWizardSchema()) as unknown as Resolver<
-    RegistrationWizardValues,
-    unknown,
-    RegistrationWizardOutput
-  >;
+  const resolver = zodResolver(
+    createRegistrationWizardSchema(new Date(tournamentStartDate))
+  ) as unknown as Resolver<RegistrationWizardValues, unknown, RegistrationWizardOutput>;
   const methods = useForm<RegistrationWizardValues, unknown, RegistrationWizardOutput>({
     resolver,
     defaultValues: initialValues,
@@ -94,7 +92,10 @@ export function EditRegistrationForm({
     <FormProvider {...methods}>
       <AttentionProvider fields={attention}>
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-10">
-          <PlayerStep lockedEmail={initialValues.email} />
+          <PlayerStep
+            lockedEmail={initialValues.email}
+            tournamentStartDate={new Date(tournamentStartDate)}
+          />
           <CategoryStep tournamentStartDate={new Date(tournamentStartDate)} />
           <FamilyStep />
           <CommunityStep />
