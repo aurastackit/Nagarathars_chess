@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { buttonClasses, Card } from "@/components/ui";
+import { isUploadedPoster } from "@/lib/image-url";
 import { GALLERY_SECTION_LABEL, GALLERY_SECTION_ORDER } from "@/lib/gallery-sections";
 import type { GallerySectionValue } from "@/lib/gallery-sections";
 
@@ -80,6 +81,7 @@ export function GalleryGrid({ realItems }: { realItems: RealItem[] }) {
                 src={item.src}
                 alt={item.alt ?? item.title ?? ""}
                 fill
+                unoptimized={isUploadedPoster(item.src)}
                 // The first photo is the page's LCP; the rest of the first row is
                 // above the fold too, so eager — but not preloaded ahead of it.
                 priority={i === 0}

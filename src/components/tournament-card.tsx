@@ -9,7 +9,7 @@ import {
   getTournamentStatus,
   TOURNAMENT_FORMAT_LABEL,
 } from "@/lib/tournament-status";
-import { isValidImageUrl } from "@/lib/image-url";
+import { isUploadedPoster, isValidImageUrl } from "@/lib/image-url";
 import { TournamentPlaceholder } from "@/components/illustrations/tournament-placeholder";
 
 export type TournamentCardData = {
@@ -48,6 +48,7 @@ export function TournamentCard({ tournament: t }: { tournament: TournamentCardDa
               src={t.posterImageUrl}
               alt={t.title}
               fill
+              unoptimized={isUploadedPoster(t.posterImageUrl)}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               className="object-contain"
             />

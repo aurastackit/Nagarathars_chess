@@ -22,7 +22,7 @@ import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
 import { tournamentEventJsonLd } from "@/lib/seo/tournament-event";
 import { isTestContent } from "@/lib/next-tournament";
 import { JsonLd } from "@/components/json-ld";
-import { isValidImageUrl } from "@/lib/image-url";
+import { isUploadedPoster, isValidImageUrl } from "@/lib/image-url";
 import { RulesAccordion } from "@/components/rules-accordion";
 import { VenueMap } from "@/components/venue-map";
 import { CalendarIcon, WhatsAppIcon } from "@/components/icons/misc";
@@ -129,6 +129,7 @@ export default async function TournamentDetailPage({
                   src={tournament.posterImageUrl}
                   alt={tournament.title}
                   fill
+                  unoptimized={isUploadedPoster(tournament.posterImageUrl)}
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   priority
                   className="object-contain"
