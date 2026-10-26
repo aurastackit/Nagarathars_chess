@@ -6,7 +6,7 @@ import { Reveal } from "@/components/reveal";
 import { CountUp } from "@/components/count-up";
 import { getNextTournament } from "@/lib/next-tournament";
 import { timeUntilEndOfDayIST } from "@/lib/countdown-format";
-import { SEATS_TAKEN_COUNT } from "@/lib/tournament-status";
+import { LISTED_STATUSES, SEATS_TAKEN_COUNT } from "@/lib/tournament-status";
 import { todayIST } from "@/lib/datetime";
 import { getTournamentStats } from "@/lib/tournament-stats";
 import { TournamentCard } from "@/components/tournament-card";
@@ -182,7 +182,8 @@ export default async function HomePage() {
       CLASSES_ENABLED
         ? prisma.classProgram.findMany({ orderBy: { createdAt: "asc" } })
         : Promise.resolve([]),
-      prisma.tournament.findMany({ where: { status: "published" } }),
+      // Stats count every listed tournament (lib/tournament-stats leaves out test events).
+      prisma.tournament.findMany({ where: { status: { in: LISTED_STATUSES } } }),
       getGallery({ take: 6 }),
       getNextTournament(),
       getHallOfChampions(),

@@ -12,7 +12,7 @@ import { CLASSES_ENABLED } from "@/lib/features";
 import { YouTubeLink } from "@/components/youtube-link";
 import { getHighlightVideoLink } from "@/lib/gallery";
 import { getTournamentStats } from "@/lib/tournament-stats";
-import { getTournamentStatus } from "@/lib/tournament-status";
+import { getTournamentStatus, LISTED_STATUSES } from "@/lib/tournament-status";
 
 // Static, regenerated at most every minute or on demand after an admin
 // change (lib/revalidate-public).
@@ -54,7 +54,8 @@ const PROMISES = [
 
 export default async function AboutPage() {
   const [publishedTournaments, classPrograms, highlight] = await Promise.all([
-    prisma.tournament.findMany({ where: { status: "published" } }),
+    // Every listed tournament for the stats; only published ones can still be open.
+    prisma.tournament.findMany({ where: { status: { in: LISTED_STATUSES } } }),
     // No class data on public pages while classes are coming soon (lib/features).
     CLASSES_ENABLED ? prisma.classProgram.count() : Promise.resolve(0),
     getHighlightVideoLink(),
@@ -62,7 +63,7 @@ export default async function AboutPage() {
 
   const tournamentStats = getTournamentStats(publishedTournaments);
   const upcomingTournaments = publishedTournaments.filter(
-    (t) => getTournamentStatus(t) !== "completed"
+    (t) => t.status === "published" && getTournamentStatus(t) !== "completed"
   );
 
   const stats = [

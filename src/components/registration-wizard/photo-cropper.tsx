@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import Cropper, { type Area } from "react-easy-crop";
 import { Modal } from "@/components/modal";
 import { Button } from "@/components/ui";
 import {
   FACE_GUIDE,
-  FRAME,
   MAX_ZOOM,
   MIN_ZOOM,
   OUTPUT,
   centreOnFace,
-  clampCenter,
-  coverScale,
   initialPlacement,
   sourceRect,
-  zoomAroundMiddle,
-  type Point,
   type Size,
 } from "@/lib/photo-crop";
 
@@ -27,20 +23,18 @@ type FaceDetectorCtor = new (options: {
   maxDetectedFaces: number;
 }) => FaceDetectorLike;
 
-/** The oval the face should fill, as an SVG path (with the rest of the frame shaded). */
-const OVAL = {
-  cx: FRAME.w * FACE_GUIDE.cx,
-  cy: FRAME.h * FACE_GUIDE.cy,
-  rx: FRAME.w * FACE_GUIDE.rx,
-  ry: FRAME.h * FACE_GUIDE.ry,
-};
-const SHADE = `M0 0H${FRAME.w}V${FRAME.h}H0Z M${OVAL.cx - OVAL.rx} ${OVAL.cy} a${OVAL.rx} ${OVAL.ry} 0 1 0 ${OVAL.rx * 2} 0 a${OVAL.rx} ${OVAL.ry} 0 1 0 ${-OVAL.rx * 2} 0Z`;
+/** Passport shape: the frame and the saved photo are both 4:5. */
+const ASPECT = OUTPUT.w / OUTPUT.h;
+/** The live preview of the result. */
+const PREVIEW = { w: 96, h: 120 };
 
 /**
- * Crop a passport photo so the face is centred: drag to move, slider (or
- * pinch / mouse wheel / + −) to zoom, with an oval to put the face in. Where
- * the browser can find faces (Chrome on Android and macOS) it starts centred
- * on the face. Saves a 600 × 750 JPEG.
+ * Crop a passport photo (react-easy-crop does the gestures): drag to move,
+ * pinch / mouse wheel / slider to zoom, inside a fixed 4:5 frame with an oval
+ * for the face. The photo always covers the frame, so there are no empty
+ * edges. Where the browser can find faces (Chrome on Android and macOS) it
+ * starts centred on the face. A live preview shows the result; saves a
+ * 600 × 750 JPEG.
  */
 export function PhotoCropper({
   file,
@@ -51,17 +45,22 @@ export function PhotoCropper({
   onCancel: () => void;
   onConfirm: (cropped: File) => void;
 }) {
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const [size, setSize] = useState<Size | null>(null);
+  const [source, setSource] = useState<{
+    url: string;
+    image: HTMLImageElement;
+    size: Size;
+    start: Area;
+  } | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-  const [center, setCenter] = useState<Point>({ x: FRAME.w / 2, y: FRAME.h / 2 });
+  const [area, setArea] = useState<Area | null>(null);
+  const [frame, setFrame] = useState<Size | null>(null);
+  // Bumped by Reset: remounting the cropper puts it back at the starting position.
+  const [resetKey, setResetKey] = useState(0);
   const [faceFound, setFaceFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const pointers = useRef(new Map<number, Point>());
-  const gesture = useRef<{ start: Point; from: Point; distance: number; zoom: number } | null>(
-    null
-  );
+  const latestArea = useRef<Area | null>(null);
 
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -82,82 +81,22 @@ export function PhotoCropper({
           // No face detection here: the player places it by hand.
         }
       }
-      setImage(img);
-      setSize(natural);
-      setZoom(placement.zoom);
-      setCenter(placement.center);
+      const { sx, sy, sw, sh } = sourceRect(placement.center, natural, placement.zoom);
+      setSource({ url, image: img, size: natural, start: { x: sx, y: sy, width: sw, height: sh } });
     };
     img.onerror = () => setError("This image can't be opened. Please choose a JPG or PNG photo.");
     img.src = url;
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const scale = size ? coverScale(size) * zoom : 1;
-  const moveTo = (c: Point, z = zoom) => size && setCenter(clampCenter(c, size, z));
-  const zoomTo = (z: number) => {
-    if (!size) return;
-    const next = zoomAroundMiddle(center, size, zoom, z);
-    setZoom(next.zoom);
-    setCenter(next.center);
-  };
-
-  const local = (e: PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  };
-  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pointers.current.set(e.pointerId, local(e));
-    const pts = [...pointers.current.values()];
-    gesture.current = {
-      start: pts[0],
-      from: center,
-      distance: pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0,
-      zoom,
-    };
-  };
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!pointers.current.has(e.pointerId) || !gesture.current || !size) return;
-    pointers.current.set(e.pointerId, local(e));
-    const pts = [...pointers.current.values()];
-    const g = gesture.current;
-    if (pts.length > 1 && g.distance > 0) {
-      // Pinch: zoom by the change in distance between two fingers.
-      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      const next = zoomAroundMiddle(g.from, size, g.zoom, (g.zoom * d) / g.distance);
-      setZoom(next.zoom);
-      setCenter(next.center);
-    } else {
-      moveTo({ x: g.from.x + pts[0].x - g.start.x, y: g.from.y + pts[0].y - g.start.y });
-    }
-  };
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    pointers.current.delete(e.pointerId);
-    const pts = [...pointers.current.values()];
-    gesture.current = pts.length ? { start: pts[0], from: center, distance: 0, zoom } : null;
-  };
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = e.shiftKey ? 24 : 8;
-    const moves: Record<string, Point> = {
-      ArrowLeft: { x: center.x - step, y: center.y },
-      ArrowRight: { x: center.x + step, y: center.y },
-      ArrowUp: { x: center.x, y: center.y - step },
-      ArrowDown: { x: center.x, y: center.y + step },
-    };
-    if (moves[e.key]) {
-      e.preventDefault();
-      moveTo(moves[e.key]);
-    } else if (e.key === "+" || e.key === "=") {
-      e.preventDefault();
-      zoomTo(zoom * 1.1);
-    } else if (e.key === "-") {
-      e.preventDefault();
-      zoomTo(zoom / 1.1);
-    }
-  };
+  function onAreaChange(_: Area, pixels: Area) {
+    latestArea.current = pixels;
+    setArea(pixels);
+  }
 
   async function save() {
-    if (!image || !size) return;
+    const pixels = latestArea.current;
+    if (!source || !pixels) return;
     setSaving(true);
     try {
       const canvas = document.createElement("canvas");
@@ -166,8 +105,17 @@ export function PhotoCropper({
       const ctx = canvas.getContext("2d")!;
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, OUTPUT.w, OUTPUT.h);
-      const { sx, sy, sw, sh } = sourceRect(center, size, zoom);
-      ctx.drawImage(image, sx, sy, sw, sh, 0, 0, OUTPUT.w, OUTPUT.h);
+      ctx.drawImage(
+        source.image,
+        pixels.x,
+        pixels.y,
+        pixels.width,
+        pixels.height,
+        0,
+        0,
+        OUTPUT.w,
+        OUTPUT.h
+      );
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, "image/jpeg", 0.9)
       );
@@ -179,10 +127,13 @@ export function PhotoCropper({
     }
   }
 
+  const previewScale = area ? PREVIEW.w / area.width : 0;
+
   return (
     <Modal title="Crop your passport photo" onClose={onCancel} wide>
       <p className="text-sm text-foreground/75">
-        Drag the photo and zoom so your face fills the oval, eyes about halfway down.
+        Drag to move, pinch or use the slider to zoom. Fit your face in the oval, eyes about halfway
+        down.
       </p>
       <p lang="ta" className="mt-1 text-xs text-foreground/60">
         முகம் நீள்வட்டத்தின் நடுவில் தெளிவாகத் தெரியும்படி படத்தை நகர்த்திப் பெரிதாக்கவும்.
@@ -192,85 +143,126 @@ export function PhotoCropper({
           We found your face and centred it — adjust if needed.
         </p>
       )}
-      <div className="mt-4 flex flex-col items-center gap-3">
-        <div
-          role="group"
-          aria-label="Photo position: drag, or use the arrow keys to move and + or − to zoom"
-          tabIndex={0}
-          data-testid="crop-frame"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onWheel={(e) => zoomTo(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08))}
-          onKeyDown={onKeyDown}
-          className="relative cursor-grab touch-none select-none overflow-hidden rounded-md bg-charcoal/10 outline-none focus-visible:ring-2 focus-visible:ring-charcoal active:cursor-grabbing"
-          style={{ width: FRAME.w, height: FRAME.h }}
-        >
-          {image && size ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a local file being cropped, not a site image
-            <img
-              src={image.src}
-              alt="Your photo"
-              draggable={false}
-              className="pointer-events-none absolute max-w-none"
+
+      <div
+        className="relative mt-4 h-80 w-full touch-none overflow-hidden rounded-md bg-charcoal"
+        data-testid="crop-frame"
+      >
+        {source ? (
+          <>
+            <Cropper
+              key={resetKey}
+              image={source.url}
+              crop={crop}
+              zoom={zoom}
+              aspect={ASPECT}
+              minZoom={MIN_ZOOM}
+              maxZoom={MAX_ZOOM}
+              objectFit="cover"
+              showGrid={false}
+              initialCroppedAreaPixels={source.start}
+              onCropChange={setCrop}
+              onZoomChange={setZoom}
+              onCropAreaChange={onAreaChange}
+              onCropSizeChange={(s) => setFrame({ w: s.width, h: s.height })}
+              mediaProps={{ alt: "Your photo" }}
+              cropperProps={{
+                "aria-label":
+                  "Photo position: drag to move, pinch or scroll to zoom, or use the arrow keys",
+              }}
               style={{
-                width: size.w * scale,
-                height: size.h * scale,
-                left: center.x - (size.w * scale) / 2,
-                top: center.y - (size.h * scale) / 2,
+                cropAreaStyle: {
+                  border: "2px solid #fff",
+                  color: "rgba(23, 20, 15, 0.6)",
+                },
               }}
             />
-          ) : (
-            !error && (
-              <p className="absolute inset-0 flex items-center justify-center text-xs text-foreground/50">
-                Opening the photo…
-              </p>
-            )
-          )}
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            width={FRAME.w}
-            height={FRAME.h}
-          >
-            <path d={SHADE} fill="rgba(23,20,15,0.45)" fillRule="evenodd" />
-            <ellipse
-              cx={OVAL.cx}
-              cy={OVAL.cy}
-              rx={OVAL.rx}
-              ry={OVAL.ry}
-              fill="none"
-              stroke="#fff"
-              strokeWidth="2"
-              strokeDasharray="6 5"
-            />
-          </svg>
-        </div>
-        <label className="flex w-full max-w-[16rem] items-center gap-3 text-sm">
-          <span className="text-foreground/70">Zoom</span>
-          <input
-            type="range"
-            min={MIN_ZOOM}
-            max={MAX_ZOOM}
-            step={0.01}
-            value={zoom}
-            onChange={(e) => zoomTo(Number(e.target.value))}
-            disabled={!size}
-            className="flex-1 accent-[var(--charcoal)]"
-          />
-        </label>
+            {frame && (
+              // The face oval, drawn over the crop frame (which the cropper keeps centred).
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+                width={frame.w}
+                height={frame.h}
+              >
+                <ellipse
+                  cx={frame.w * FACE_GUIDE.cx}
+                  cy={frame.h * FACE_GUIDE.cy}
+                  rx={frame.w * FACE_GUIDE.rx}
+                  ry={frame.h * FACE_GUIDE.ry}
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth="2"
+                  strokeDasharray="6 5"
+                />
+              </svg>
+            )}
+          </>
+        ) : (
+          !error && (
+            <p className="absolute inset-0 flex items-center justify-center text-xs text-white/70">
+              Opening the photo…
+            </p>
+          )
+        )}
       </div>
+
+      <div className="mt-4 flex items-center gap-4">
+        <div
+          className="relative flex-none overflow-hidden rounded border border-border bg-background"
+          style={{ width: PREVIEW.w, height: PREVIEW.h }}
+          aria-hidden="true"
+        >
+          {source && area && (
+            // eslint-disable-next-line @next/next/no-img-element -- a local file being cropped, not a site image
+            <img
+              src={source.url}
+              alt=""
+              className="absolute left-0 top-0 max-w-none origin-top-left"
+              style={{
+                width: source.size.w * previewScale,
+                height: source.size.h * previewScale,
+                transform: `translate(${-area.x * previewScale}px, ${-area.y * previewScale}px)`,
+              }}
+            />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-foreground/60">Preview</p>
+          <label className="mt-2 flex items-center gap-3 text-sm">
+            <span className="text-foreground/70">Zoom</span>
+            <input
+              type="range"
+              min={MIN_ZOOM}
+              max={MAX_ZOOM}
+              step={0.01}
+              value={zoom}
+              onChange={(e) => setZoom(Number(e.target.value))}
+              disabled={!source}
+              className="h-11 min-w-0 flex-1 accent-[var(--charcoal)]"
+            />
+          </label>
+        </div>
+      </div>
+
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-700">
           {error}
         </p>
       )}
-      <div className="mt-5 flex gap-2">
-        <Button type="button" onClick={save} disabled={!size || saving} className="flex-1">
-          {saving ? "Saving…" : "Use this photo"}
+      <div className="mt-5 grid gap-2 sm:grid-cols-3">
+        <Button type="button" onClick={save} disabled={!area || saving} className="sm:order-last">
+          {saving ? "Saving…" : "Use photo"}
         </Button>
-        <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setResetKey((k) => k + 1)}
+          disabled={!source || saving}
+        >
+          Reset
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
           Choose another
         </Button>
       </div>

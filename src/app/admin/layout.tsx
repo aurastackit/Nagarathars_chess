@@ -20,13 +20,14 @@ function AdminHeader({ children }: { children?: React.ReactNode }) {
     <header className="border-b border-border bg-card text-charcoal">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-3 pb-2">
         <Link href="/admin" className="flex items-center gap-3">
+          {/* The public header's full lockup (with "Championship"), at admin-bar size. */}
           <Image
-            src="/brand/lockup-compact.svg"
+            src="/brand/lockup-horizontal.svg"
             alt="Nagarathar's Chess Championship"
-            width={115}
-            height={30}
+            width={135}
+            height={40}
             unoptimized
-            className="h-[30px] w-[115px] object-contain"
+            className="h-10 w-[135px] object-contain"
           />
           <span className="rounded bg-gold px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-charcoal">
             Admin

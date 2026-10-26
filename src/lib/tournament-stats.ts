@@ -1,19 +1,24 @@
-import { todayIST } from "@/lib/datetime";
-import { getTournamentStatus } from "@/lib/tournament-status";
+import { getTournamentStatus, LISTED_STATUSES } from "@/lib/tournament-status";
 
-type StatsTournament = { city: string; startDate: Date; endDate: Date; registrationDeadline: Date };
+type StatsTournament = {
+  status: string;
+  city: string;
+  startDate: Date;
+  endDate: Date;
+  registrationDeadline: Date;
+};
 
 /**
- * The figures on the home and About pages, from the published tournaments:
- * hosted = started today or earlier (IST), completed = ended, cities = the
- * distinct cities of the hosted ones.
+ * The figures on the home and About pages. Only publicly listed tournaments
+ * count (published, closed or completed — never drafts or unlisted test
+ * events): hosted = all of them, past and upcoming; cities = their distinct
+ * cities; completed = the ones that have ended (IST).
  */
 export function getTournamentStats(tournaments: StatsTournament[], now = new Date()) {
-  const today = todayIST(now);
-  const hosted = tournaments.filter((t) => t.startDate <= today);
+  const listed = tournaments.filter((t) => LISTED_STATUSES.includes(t.status));
   return {
-    hosted: hosted.length,
-    cities: new Set(hosted.map((t) => t.city.trim().toLowerCase())).size,
-    completed: tournaments.filter((t) => getTournamentStatus(t, now) === "completed").length,
+    hosted: listed.length,
+    cities: new Set(listed.map((t) => t.city.trim().toLowerCase())).size,
+    completed: listed.filter((t) => getTournamentStatus(t, now) === "completed").length,
   };
 }

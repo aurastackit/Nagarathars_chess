@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -28,6 +29,11 @@ function subscribeReduced(onChange: () => void) {
  * to the next trustee. Each change is the same 350ms crossfade, the new text
  * rising 6px. Paused on hover, keyboard focus or the pause button; with
  * reduced motion nothing advances and changes are instant.
+ *
+ * Every trustee has one slide that stays mounted (stacked, only the current
+ * one and the outgoing one visible), so a change only fades opacity on images
+ * that are already loaded and decoded. All seven large photos load once the
+ * card comes near the viewport.
  */
 export function TrusteesLineup({ members }: { members: CommitteeMember[] }) {
   const count = members.length;
@@ -46,9 +52,27 @@ export function TrusteesLineup({ members }: { members: CommitteeMember[] }) {
   );
   const spotlightRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Load every trustee's large photo once the card is close to the viewport.
+  const [nearView, setNearView] = useState(false);
 
   const running = !reduced && !stopped && !hovered && !focused;
   const animate = changed && !reduced;
+
+  useEffect(() => {
+    const card = spotlightRef.current;
+    if (!card) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNearView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px 0px" }
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
 
   function go(next: number) {
     const n = (next + count) % count;
@@ -83,7 +107,6 @@ export function TrusteesLineup({ members }: { members: CommitteeMember[] }) {
   }
 
   const member = members[index];
-  const upcoming = members[(index + 1) % count];
 
   return (
     <div
@@ -103,34 +126,40 @@ export function TrusteesLineup({ members }: { members: CommitteeMember[] }) {
         aria-labelledby={`trustee-tab-${member.id}`}
         className="rounded-lg border border-border bg-background p-6 shadow-sm sm:p-8"
       >
+        {/* What screen readers announce on each change (the slides themselves are decorative copies). */}
+        <p className="sr-only">
+          {member.name}, {member.place}. {member.quote}
+        </p>
         {/* Every trustee's layout sits invisibly in one cell so the card keeps the tallest
-            height; the visible slides are absolutely positioned on top. */}
+            height; the slides are absolutely positioned on top, one per trustee, always mounted. */}
         <div className="relative grid">
           {members.map((m) => (
-            <Slide key={m.id} member={m} className="invisible [grid-area:1/1]" sizer />
+            <Slide key={`sizer-${m.id}`} member={m} className="invisible [grid-area:1/1]" sizer />
           ))}
-          {prev !== null && (
-            <Slide key={`prev-${index}`} member={members[prev]} className="absolute inset-0" out />
-          )}
-          <Slide
-            key={member.id}
-            member={member}
-            className={`absolute inset-0 ${animate ? "trustee-fade-in" : ""}`}
-            animate={animate}
-            onAnimationEnd={(e) => {
-              if (e.target === e.currentTarget) setPrev(null);
-            }}
-          />
-          {/* Loads the next large portrait ahead of its fade. */}
-          <Image
-            src={upcoming.photo}
-            alt=""
-            width={800}
-            height={800}
-            sizes="256px"
-            className="pointer-events-none absolute size-px opacity-0"
-            aria-hidden="true"
-          />
+          {members.map((m, i) => {
+            const current = i === index;
+            const outgoing = i === prev;
+            return (
+              <Slide
+                key={m.id}
+                member={m}
+                showPhoto={current || outgoing || nearView}
+                className={`absolute inset-0 ${
+                  current
+                    ? `z-[2] ${animate ? "trustee-fade-in" : ""}`
+                    : outgoing
+                      ? "z-[1]"
+                      : "invisible z-0 opacity-0"
+                }`}
+                animate={current && animate}
+                out={outgoing}
+                onAnimationEnd={(e) => {
+                  // The incoming slide has fully faded in: the outgoing one can go.
+                  if (current && e.target === e.currentTarget) setPrev(null);
+                }}
+              />
+            );
+          })}
         </div>
 
         <div className="mt-5 flex items-center justify-center gap-2 sm:justify-end">
@@ -217,14 +246,16 @@ export function TrusteesLineup({ members }: { members: CommitteeMember[] }) {
 }
 
 /**
- * One trustee's spotlight content. `sizer` only reserves space (no photo is
- * loaded). `out` is the outgoing slide: its photo stays under the incoming
- * one as that fades in, so there's never a blank frame; its text fades out.
+ * One trustee's spotlight content. `sizer` only reserves space (no photo).
+ * `out` is the outgoing slide: its photo stays under the incoming one as that
+ * fades in, so there's never a blank frame; its text fades out. Decorative for
+ * screen readers: the card announces the current trustee itself.
  */
 function Slide({
   member,
   className,
   sizer,
+  showPhoto = false,
   out,
   animate,
   onAnimationEnd,
@@ -232,26 +263,27 @@ function Slide({
   member: CommitteeMember;
   className?: string;
   sizer?: boolean;
+  showPhoto?: boolean;
   out?: boolean;
   animate?: boolean;
   onAnimationEnd?: (e: AnimationEvent<HTMLDivElement>) => void;
 }) {
-  const hidden = sizer || out;
   return (
     <div
       className={`flex flex-col items-center gap-6 text-center sm:flex-row sm:gap-10 sm:text-left ${className ?? ""}`}
-      aria-hidden={hidden || undefined}
+      aria-hidden="true"
       onAnimationEnd={onAnimationEnd}
     >
       <div className="relative size-56 flex-none rounded-full ring-1 ring-gold sm:size-64">
-        {!sizer && (
+        {!sizer && showPhoto && (
           <div className="absolute inset-1.5 overflow-hidden rounded-full">
             <Image
               src={member.photo}
-              alt={hidden ? "" : `Portrait of ${member.name}`}
+              alt=""
               width={800}
               height={800}
               sizes="256px"
+              loading="eager"
               className="size-full object-cover"
             />
           </div>
