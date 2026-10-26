@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import type { FieldError } from "react-hook-form";
 import { UPLOAD_TYPES, type UploadKind } from "@/lib/upload-limits";
 import { formatBytes } from "@/lib/upload-checks";
 import type { UploadInfo } from "@/lib/use-s3-upload";
+import { buttonClasses } from "@/components/ui";
 import {
   ATTENTION_RING,
   AttentionNote,
@@ -31,6 +32,7 @@ export function FileUploadField({
   info,
   preview,
   existingLabel,
+  onTakePhoto,
 }: {
   label: string;
   helper: string;
@@ -47,17 +49,20 @@ export function FileUploadField({
   preview?: string | null;
   /** Shown when a file is already on record (updating an application). */
   existingLabel?: string;
+  /**
+   * Offers "Take photo with camera" beside "Upload a photo": resolves with the
+   * captured photo (then uploaded like a chosen file). Gets `openPicker` so a
+   * camera that can't start can switch straight to choosing a file.
+   */
+  onTakePhoto?: (openPicker: () => void) => Promise<File>;
 }) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const attention = useNeedsAttention(field);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const openPicker = () => inputRef.current?.click();
 
-  async function handleChange(e: ChangeEvent<HTMLInputElement>) {
-    const input = e.target;
-    const file = input.files?.[0];
-    // Let the same file be picked again later (e.g. after cancelling the cropper).
-    input.value = "";
-    if (!file) return;
+  async function send(file: File) {
     setLocalError(null);
     try {
       await onUpload(kind, file);
@@ -68,11 +73,32 @@ export function FileUploadField({
     }
   }
 
+  function handleChange(e: ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const file = input.files?.[0];
+    // Let the same file be picked again later (e.g. after cancelling the cropper).
+    input.value = "";
+    if (file) void send(file);
+  }
+
+  async function takePhoto() {
+    if (!onTakePhoto) return;
+    try {
+      await send(await onTakePhoto(openPicker));
+    } catch (err) {
+      if (!(err instanceof UploadCancelled)) {
+        setLocalError(err instanceof Error ? err.message : "The camera couldn't be used");
+      }
+    }
+  }
+
   const status = uploading
     ? "Uploading…"
     : value
       ? (fileName ?? existingLabel ?? "Uploaded")
-      : "Click to choose a file";
+      : onTakePhoto
+        ? "No photo yet"
+        : "Click to choose a file";
 
   return (
     <div className={attention ? ATTENTION_RING : ""} data-field={field}>
@@ -112,7 +138,28 @@ export function FileUploadField({
           <span className="ml-auto flex-none text-xs font-semibold text-gold-ink">✓</span>
         )}
       </label>
+      {onTakePhoto && (
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={takePhoto}
+            disabled={uploading}
+            className={buttonClasses("primary", "md", "w-full gap-2")}
+          >
+            Take photo with camera
+          </button>
+          <button
+            type="button"
+            onClick={openPicker}
+            disabled={uploading}
+            className={buttonClasses("outline", "md", "w-full")}
+          >
+            Upload a photo
+          </button>
+        </div>
+      )}
       <input
+        ref={inputRef}
         id={kind}
         type="file"
         accept={UPLOAD_TYPES[kind].join(",")}

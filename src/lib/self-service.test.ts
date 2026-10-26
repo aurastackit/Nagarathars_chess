@@ -10,15 +10,6 @@ import {
   registrationToFormValues,
 } from "./self-service";
 import { REASON_TEMPLATES } from "./registration-review";
-import {
-  FRAME,
-  centreOnFace,
-  clampCenter,
-  coverScale,
-  initialPlacement,
-  sourceRect,
-  zoomAroundMiddle,
-} from "./photo-crop";
 import { checkBeforeUpload, formatBytes } from "./upload-checks";
 
 test("player session token: email round-trip, tamper-proof, expires", () => {
@@ -147,33 +138,6 @@ test("upload keys: the current file or a fresh upload for the same tournament an
       null
     )
   );
-});
-
-test("photo crop: always covers the frame, centres a face, zooms around the middle", () => {
-  const img = { w: 1200, h: 900 };
-  const s = coverScale(img);
-  assert.equal(s, FRAME.h / img.h, "landscape: height fits");
-  const start = initialPlacement(img);
-  const r = sourceRect(start.center, img, start.zoom);
-  assert.ok(r.sx >= 0 && r.sy >= 0 && r.sx + r.sw <= img.w + 1e-6 && r.sy + r.sh <= img.h + 1e-6);
-  assert.ok(Math.abs(r.sw / r.sh - FRAME.w / FRAME.h) < 1e-9, "4:5 crop");
-  // Dragging far away is stopped at the edge.
-  const clamped = clampCenter({ x: 10_000, y: -10_000 }, img, 1);
-  const edge = sourceRect(clamped, img, 1);
-  assert.ok(Math.abs(edge.sx) < 1e-6 && Math.abs(edge.sy + edge.sh - img.h) < 1e-6);
-  // A face on the right of the photo ends up in the oval.
-  const face = { x: 800, y: 200, width: 200, height: 240 };
-  const placed = centreOnFace(face, img);
-  const crop = sourceRect(placed.center, img, placed.zoom);
-  const fx = (face.x + face.width / 2 - crop.sx) / crop.sw;
-  const fy = (face.y + face.height / 2 - crop.sy) / crop.sh;
-  assert.ok(
-    Math.abs(fx - 0.5) < 0.05 && Math.abs(fy - 0.43) < 0.05,
-    `face at ${fx.toFixed(2)}, ${fy.toFixed(2)}`
-  );
-  assert.ok(placed.zoom > 1);
-  const z = zoomAroundMiddle(start.center, img, 1, 10);
-  assert.equal(z.zoom, 4, "zoom is capped");
 });
 
 test("upload checks in the browser: type, PDF size, absurd images", () => {

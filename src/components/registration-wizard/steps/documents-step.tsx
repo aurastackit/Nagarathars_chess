@@ -16,8 +16,14 @@ import {
   UploadCancelled,
 } from "@/components/registration-wizard/file-upload-field";
 import { PhotoCropper } from "@/components/registration-wizard/photo-cropper";
+import { CameraCapture } from "@/components/registration-wizard/camera-capture";
 
 type Cropping = { file: File; resolve: (cropped: File) => void; reject: (err: Error) => void };
+type Capturing = {
+  resolve: (photo: File) => void;
+  reject: (err: Error) => void;
+  openPicker: () => void;
+};
 
 export function DocumentsStep({
   tournamentSlug,
@@ -43,6 +49,7 @@ export function DocumentsStep({
     info,
   } = useS3Upload(tournamentSlug, registrationId, onVerifyEmail);
   const [cropping, setCropping] = useState<Cropping | null>(null);
+  const [capturing, setCapturing] = useState<Capturing | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoInfo, setPhotoInfo] = useState<UploadInfo | undefined>();
 
@@ -104,7 +111,7 @@ export function DocumentsStep({
         />
         <FileUploadField
           label="Passport photo"
-          helper="A recent, front-facing photo. You'll crop it so your face is centred. JPG or PNG — shrunk automatically."
+          helper="A recent, front-facing photo — take one now or upload one. You'll crop it so your face is centred. JPG or PNG — shrunk automatically."
           kind="passportPhoto"
           field="passportPhotoKey"
           value={passportPhotoKey ?? ""}
@@ -113,6 +120,9 @@ export function DocumentsStep({
           info={photoInfo}
           preview={photoPreview}
           existingLabel={onRecord}
+          onTakePhoto={(openPicker) =>
+            new Promise<File>((resolve, reject) => setCapturing({ resolve, reject, openPicker }))
+          }
           onUpload={async (kind, file) => {
             // Not really an image, or far too big: say so before opening the cropper.
             const inspected = await inspectFile(kind, file);
@@ -129,6 +139,25 @@ export function DocumentsStep({
         />
       </StepSection>
       {uploadError && <p className="text-sm text-red-600">{uploadError}</p>}
+
+      {capturing && (
+        <CameraCapture
+          onCapture={(photo) => {
+            capturing.resolve(photo);
+            setCapturing(null);
+          }}
+          onCancel={() => {
+            capturing.reject(new UploadCancelled());
+            setCapturing(null);
+          }}
+          onUseUpload={() => {
+            // Opened from the button press itself, so the browser allows the file picker.
+            capturing.openPicker();
+            capturing.reject(new UploadCancelled());
+            setCapturing(null);
+          }}
+        />
+      )}
 
       {cropping && (
         <PhotoCropper

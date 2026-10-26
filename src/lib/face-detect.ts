@@ -1,0 +1,75 @@
+import type { FaceBox } from "@/lib/photo-crop";
+
+type FaceDetectorLike = {
+  detect(image: CanvasImageSource): Promise<
+    {
+      boundingBox: DOMRectReadOnly;
+      landmarks?: { type: string; locations: { x: number; y: number }[] }[];
+    }[]
+  >;
+};
+type FaceDetectorCtor = new (options: {
+  fastMode: boolean;
+  maxDetectedFaces: number;
+}) => FaceDetectorLike;
+
+/** Longest side the fallback detector looks at (it works on small images anyway). */
+const DETECT_MAX_SIDE = 640;
+const DETECT_TIMEOUT_MS = 10_000;
+
+/**
+ * Finds the main face in a photo, in the photo's own pixels, or null. Uses the
+ * browser's FaceDetector where there is one (Chrome on Android and macOS);
+ * otherwise BlazeFace (TensorFlow.js, WebGL), loaded only when a photo is
+ * cropped, with its model served from /models/blazeface. Never throws: no face
+ * just means the player places the photo by hand.
+ */
+export async function detectFace(image: HTMLImageElement): Promise<FaceBox | null> {
+  return (await nativeDetect(image)) ?? (await withTimeout(blazeDetect(image), DETECT_TIMEOUT_MS));
+}
+
+async function nativeDetect(image: HTMLImageElement): Promise<FaceBox | null> {
+  const Detector = (window as unknown as { FaceDetector?: FaceDetectorCtor }).FaceDetector;
+  if (!Detector) return null;
+  try {
+    const [face] = await new Detector({ fastMode: true, maxDetectedFaces: 1 }).detect(image);
+    if (!face) return null;
+    const b = face.boundingBox;
+    const eyes = (face.landmarks ?? []).filter((l) => l.type === "eye").flatMap((l) => l.locations);
+    const eyeY = eyes.length ? eyes.reduce((sum, p) => sum + p.y, 0) / eyes.length : undefined;
+    return { x: b.x, y: b.y, width: b.width, height: b.height, eyeY };
+  } catch {
+    return null;
+  }
+}
+
+async function blazeDetect(image: HTMLImageElement): Promise<FaceBox | null> {
+  try {
+    // A smaller copy: faster, and BlazeFace scales its input down anyway.
+    const scale = Math.min(1, DETECT_MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    const { findFace } = await import("@/lib/face-detect-blazeface");
+    const face = await findFace(canvas);
+    if (!face) return null;
+    return {
+      x: face.x / scale,
+      y: face.y / scale,
+      width: face.width / scale,
+      height: face.height / scale,
+      eyeY: face.eyeY === undefined ? undefined : face.eyeY / scale,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function withTimeout<T>(promise: Promise<T | null>, ms: number): Promise<T | null> {
+  return Promise.race([
+    promise,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}

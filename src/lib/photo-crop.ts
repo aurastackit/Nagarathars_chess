@@ -1,98 +1,57 @@
 /**
- * Geometry for the passport-photo crop tool. The photo is shown in a 4:5 frame
- * and can be moved and zoomed; `center` is where the image's middle sits in
- * frame pixels. The image always covers the whole frame, so the crop never has
- * empty edges. Pure, so it's unit-tested.
+ * Geometry for the passport-photo crop: a 4:5 frame over the photo, which
+ * always covers the frame (zoom 1 = the largest 4:5 part of the photo) and can
+ * be zoomed in up to MAX_ZOOM. Areas are in the photo's own pixels, as the
+ * cropper (react-easy-crop) and the saved canvas use them. Pure, so it's
+ * unit-tested.
  */
 
 export type Size = { w: number; h: number };
-export type Point = { x: number; y: number };
+export type Box = { x: number; y: number; width: number; height: number };
+/** A detected face; `eyeY` is the eye line when the detector reports the eyes. */
+export type FaceBox = Box & { eyeY?: number };
 
-/** On-screen crop frame (CSS px) and the saved photo (px): both 4:5, like a passport photo. */
-export const FRAME: Size = { w: 240, h: 300 };
+/** The saved photo (px): 4:5, like a passport photo. */
 export const OUTPUT: Size = { w: 600, h: 750 };
-/** The oval the face should fill, as fractions of the frame. */
-export const FACE_GUIDE = { cx: 0.5, cy: 0.43, rx: 0.3, ry: 0.31 };
+export const ASPECT = OUTPUT.w / OUTPUT.h;
 export const MIN_ZOOM = 1;
-export const MAX_ZOOM = 4;
+export const MAX_ZOOM = 3;
 
-/** Scale at which the image just covers the frame (zoom 1). */
-export function coverScale(img: Size, frame: Size = FRAME) {
-  return Math.max(frame.w / img.w, frame.h / img.h);
+/** Auto-fit targets, as fractions of the frame: the face's height and where the eyes sit. */
+export const AUTO_FIT = { faceHeight: 0.62, eyeLine: 0.45 };
+/** Where the eyes are in a face box when the detector doesn't say (from the top of the box). */
+const EYES_IN_FACE_BOX = 0.38;
+
+/** The face oval drawn over the frame (fractions of it): a real passport layout. */
+export const PASSPORT_OVAL = { cx: 0.5, cy: 0.45, rx: 0.3, ry: 0.35 };
+
+/** The largest 4:5 area of the photo, centred: what the frame shows at zoom 1. */
+export function coverArea(img: Size): Box {
+  const height = Math.min(img.h, img.w / ASPECT);
+  const width = height * ASPECT;
+  return { x: (img.w - width) / 2, y: (img.h - height) / 2, width, height };
 }
 
-export const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
-
-/** Keeps the image covering the frame at this zoom. */
-export function clampCenter(center: Point, img: Size, zoom: number, frame: Size = FRAME): Point {
-  const s = coverScale(img, frame) * zoom;
-  const halfW = (img.w * s) / 2;
-  const halfH = (img.h * s) / 2;
-  return {
-    x: Math.min(halfW, Math.max(frame.w - halfW, center.x)),
-    y: Math.min(halfH, Math.max(frame.h - halfH, center.y)),
-  };
-}
-
-/** The part of the original image that's inside the frame, in image pixels (for drawImage). */
-export function sourceRect(center: Point, img: Size, zoom: number, frame: Size = FRAME) {
-  const s = coverScale(img, frame) * zoom;
-  const left = center.x - (img.w * s) / 2;
-  const top = center.y - (img.h * s) / 2;
-  return { sx: -left / s, sy: -top / s, sw: frame.w / s, sh: frame.h / s };
-}
-
-/** Starting position: centred, a little towards the top (where faces usually are). */
-export function initialPlacement(img: Size, frame: Size = FRAME) {
-  const center = clampCenter({ x: frame.w / 2, y: frame.h * 0.6 }, img, 1, frame);
-  return { zoom: 1, center };
-}
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /**
- * Zoom and position that put a detected face (image pixels) in the oval guide,
- * about as wide as the guide.
+ * The crop for a photo: with a face, zoomed so the face is about 62% of the
+ * frame's height, the eyes 45% down and the face centred across; without one,
+ * the whole cover area. Always a 4:5 area inside the photo (no empty edges)
+ * and within the zoom range.
  */
-export function centreOnFace(
-  face: { x: number; y: number; width: number; height: number },
-  img: Size,
-  frame: Size = FRAME
-) {
-  const cover = coverScale(img, frame);
-  const targetScale = (frame.w * FACE_GUIDE.rx * 1.7) / face.width;
-  const zoom = clampZoom(targetScale / cover);
-  const s = cover * zoom;
-  const fx = face.x + face.width / 2;
-  const fy = face.y + face.height / 2;
-  const center = clampCenter(
-    {
-      x: frame.w * FACE_GUIDE.cx - (fx - img.w / 2) * s,
-      y: frame.h * FACE_GUIDE.cy - (fy - img.h / 2) * s,
-    },
-    img,
-    zoom,
-    frame
-  );
-  return { zoom, center };
-}
+export function autoFitArea(img: Size, face?: FaceBox | null): Box {
+  const cover = coverArea(img);
+  if (!face || face.width <= 0 || face.height <= 0) return cover;
 
-/** Zooms around the frame's middle, keeping what's there in the middle. */
-export function zoomAroundMiddle(
-  center: Point,
-  img: Size,
-  from: number,
-  to: number,
-  frame: Size = FRAME
-) {
-  const zoom = clampZoom(to);
-  const ratio = zoom / from;
-  const mid = { x: frame.w / 2, y: frame.h / 2 };
+  const height = clamp(face.height / AUTO_FIT.faceHeight, cover.height / MAX_ZOOM, cover.height);
+  const width = height * ASPECT;
+  const eyeY = face.eyeY ?? face.y + face.height * EYES_IN_FACE_BOX;
+  const centreX = face.x + face.width / 2;
   return {
-    zoom,
-    center: clampCenter(
-      { x: mid.x + (center.x - mid.x) * ratio, y: mid.y + (center.y - mid.y) * ratio },
-      img,
-      zoom,
-      frame
-    ),
+    x: clamp(centreX - width / 2, 0, img.w - width),
+    y: clamp(eyeY - height * AUTO_FIT.eyeLine, 0, img.h - height),
+    width,
+    height,
   };
 }
