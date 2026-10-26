@@ -12,7 +12,7 @@ import {
   renderToBuffer,
 } from "@react-pdf/renderer";
 import QRCode from "qrcode";
-import { FONT_BASE64, LOGO } from "./assets.generated";
+import { CREDIT_LOGO, FONT_BASE64, LOGO } from "./assets.generated";
 import { BRAND, CARD_H, CARD_W, CATEGORY_STYLE, PT_PER_MM, fitLine, fitName } from "./layout";
 
 const dataUri = (b64: string) => `data:font/ttf;base64,${b64}`;
@@ -153,6 +153,62 @@ const VALUE_W = ROWS_W - LABEL_W;
 const VALUE = { fontFamily: FONT, fontSize: 6.4, fontWeight: 700, color: BRAND.ink } as const;
 const FOOTER_H = 24;
 
+/** Safe print margin from the trim edge (about 2.5 mm). */
+const SAFE = 7;
+/**
+ * "Designed & powered by Aurastack": a small card-coloured chip at the right end
+ * of the orange footer, inside the safe margin and flush with the QR's right
+ * edge (the QR keeps its size and place). Logo 5 mm tall, text 4 pt muted.
+ */
+const CREDIT_PNG = { data: Buffer.from(CREDIT_LOGO.base64, "base64"), format: "png" as const };
+const CREDIT_LOGO_H = 5 * PT_PER_MM;
+const CREDIT_LOGO_W = (CREDIT_LOGO_H * CREDIT_LOGO.width) / CREDIT_LOGO.height;
+const CREDIT_TEXT_W = 23; // "powered by" is 22.9 pt wide at 4 pt
+const CREDIT_PAD = 1.2;
+const CREDIT_GAP = 1.5;
+const CREDIT_W = CREDIT_PAD + CREDIT_TEXT_W + CREDIT_GAP + CREDIT_LOGO_W + CREDIT_PAD;
+const CREDIT_H = CREDIT_LOGO_H + 1.8;
+/** The PLAYER ID is centred in the footer's left part, clear of the credit. */
+const PLAYER_ID_W = CARD_W - SAFE - CREDIT_W - 4 - SAFE;
+
+function Credit() {
+  const line = {
+    fontFamily: FONT,
+    fontSize: 4,
+    fontWeight: 600,
+    lineHeight: 1.15,
+    color: BRAND.muted,
+    textAlign: "right",
+  } as const;
+  return (
+    <View
+      style={{
+        position: "absolute",
+        right: SAFE,
+        bottom: SAFE,
+        width: CREDIT_W,
+        height: CREDIT_H,
+        paddingHorizontal: CREDIT_PAD,
+        borderRadius: 2,
+        backgroundColor: BRAND.card,
+        flexDirection: "row",
+        alignItems: "center",
+      }}
+    >
+      <View style={{ width: CREDIT_TEXT_W }}>
+        <Text style={line}>Designed &amp;</Text>
+        <Text style={line}>powered by</Text>
+        <Text style={line}>Aurastack</Text>
+      </View>
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image (PDF, not HTML) */}
+      <Image
+        src={CREDIT_PNG}
+        style={{ marginLeft: CREDIT_GAP, width: CREDIT_LOGO_W, height: CREDIT_LOGO_H }}
+      />
+    </View>
+  );
+}
+
 /** One card face, CARD_W × CARD_H, positioned by its parent. */
 function CardFace({ c }: { c: IdCardData }) {
   const name = fitName(c.fullName);
@@ -166,7 +222,7 @@ function CardFace({ c }: { c: IdCardData }) {
     ["Mobile", c.mobile || "—"],
     ["City", c.city || "—"],
   ];
-  const playerId = fitLine(`PLAYER ID #${c.registrationNo}`, CARD_W - 14, 10, 6);
+  const playerId = fitLine(`PLAYER ID #${c.registrationNo}`, PLAYER_ID_W, 10, 6);
   return (
     <View
       style={{ width: CARD_W, height: CARD_H, backgroundColor: BRAND.card, position: "relative" }}
@@ -325,22 +381,33 @@ function CardFace({ c }: { c: IdCardData }) {
           width: CARD_W,
           height: FOOTER_H,
           backgroundColor: BRAND.orange,
-          alignItems: "center",
-          justifyContent: "center",
         }}
       >
-        <Text
+        <View
           style={{
-            fontFamily: FONT,
-            fontWeight: 700,
-            fontSize: playerId.size,
-            letterSpacing: 0.3,
-            color: "#ffffff",
+            position: "absolute",
+            top: 0,
+            left: SAFE,
+            width: PLAYER_ID_W,
+            height: FOOTER_H,
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          {playerId.text}
-        </Text>
+          <Text
+            style={{
+              fontFamily: FONT,
+              fontWeight: 700,
+              fontSize: playerId.size,
+              letterSpacing: 0.3,
+              color: "#ffffff",
+            }}
+          >
+            {playerId.text}
+          </Text>
+        </View>
       </View>
+      <Credit />
     </View>
   );
 }
