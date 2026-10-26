@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdminPage } from "@/lib/require-admin";
+import { isSuperAdmin, requireAdminPage } from "@/lib/require-admin";
+import { deleteRegistrationWithFiles } from "@/lib/registration-delete";
 import { logAdminAction } from "@/lib/audit-log";
 import { emailForStatusChange } from "@/lib/registration-notify";
 import { StaleStatusError, changeRegistrationStatus } from "@/lib/registration-workflow";
@@ -70,6 +71,43 @@ async function bulkChange(
     (skipped
       ? `; skipped ${skipped} that couldn't make that change from their current status.`
       : ".");
+  return { done, skipped, message };
+}
+
+/**
+ * Deletes the selected registrations for good (super user only, after typing
+ * DELETE), each through the same code as the single Delete: S3 files removed,
+ * every deletion logged. Files S3 refused are reported back.
+ */
+export async function bulkDelete(_state: BulkResult, formData: FormData): Promise<BulkResult> {
+  const session = await requireAdminPage();
+  if (!isSuperAdmin(session)) {
+    return { done: 0, skipped: 0, message: "Only the super user can delete in bulk." };
+  }
+  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== "DELETE") {
+    return { done: 0, skipped: 0, message: "Type DELETE exactly to confirm." };
+  }
+  const unique = [...new Set(formData.getAll("ids").map(String))].slice(0, MAX_BULK);
+  let done = 0;
+  let skipped = 0;
+  const filesKept: string[] = [];
+  for (const id of unique) {
+    const r = await deleteRegistrationWithFiles(id, session.user!.email!);
+    if (!r) {
+      skipped++;
+      continue;
+    }
+    done++;
+    if (r.filesFailed.length) {
+      filesKept.push(`${r.registrationNo ?? r.fullName} (${r.filesFailed.length})`);
+    }
+  }
+  const message =
+    `Deleted ${done} registration${done === 1 ? "" : "s"}` +
+    (skipped ? `; ${skipped} no longer existed` : "") +
+    (filesKept.length
+      ? `. Some stored files couldn't be removed (see Activity): ${filesKept.join(", ")}.`
+      : " and their stored files.");
   return { done, skipped, message };
 }
 

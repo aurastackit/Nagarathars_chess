@@ -193,11 +193,29 @@ model ClassEnrollment {
 }
 
 model ContactMessage {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   name      String
   email     String
   message   String
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  /// Set when an admin marks the message handled; the daily housekeeping job deletes it 48 h later.
+  handledAt DateTime?
+  /// Email of the admin who marked it handled.
+  handledBy String?
+}
+
+/// A dashboard "Needs attention" item one admin dismissed. It stays hidden for
+/// that admin only while the item is still in the state it was dismissed in.
+model AdminDismissal {
+  id         String   @id @default(cuid())
+  adminEmail String
+  /// The attention item's id, e.g. "p-<registrationId>".
+  itemId     String
+  /// The item's state when dismissed (status and last change); a new state shows it again.
+  itemState  String
+  createdAt  DateTime @default(now())
+
+  @@unique([adminEmail, itemId])
 }
 
 /// An admin who signs in with their own email and password. The super user (ADMIN_EMAIL / ADMIN_PASSWORD in the environment) creates and deletes these.

@@ -26,6 +26,8 @@ export type AttentionItem = {
   detail: string;
   href: string;
   at: Date;
+  /** Status and last change: a dismissal only hides the item while this is unchanged. */
+  state: string;
 };
 
 const EVENT_LABEL: Record<string, string> = {
@@ -46,7 +48,7 @@ const EVENT_LABEL: Record<string, string> = {
  * Everything the dashboard shows, for one tournament or all of them
  * (`tournamentId` null). All queries run in parallel — one database round trip.
  */
-export async function getDashboard(tournamentId: string | null) {
+export async function getDashboard(tournamentId: string | null, adminEmail: string | null = null) {
   const now = new Date();
   const scope: Prisma.RegistrationWhereInput = tournamentId ? { tournamentId } : {};
   const eventScope: Prisma.RegistrationEventWhereInput = tournamentId
@@ -66,6 +68,7 @@ export async function getDashboard(tournamentId: string | null) {
     failedEmails,
     emailGroups,
     recent,
+    dismissals,
   ] = await Promise.all([
     tournamentId
       ? prisma.tournament.findUnique({
@@ -160,6 +163,12 @@ export async function getDashboard(tournamentId: string | null) {
         },
       },
     }),
+    adminEmail
+      ? prisma.adminDismissal.findMany({
+          where: { adminEmail },
+          select: { itemId: true, itemState: true },
+        })
+      : Promise.resolve([] as { itemId: string; itemState: string }[]),
   ]);
 
   // Status counts ("registered" is the legacy name for confirmed).
@@ -221,6 +230,7 @@ export async function getDashboard(tournamentId: string | null) {
         detail: `${ageCategoryLabel(r.ageCategory)} · submitted ${relativeTime(r.registeredAt, now)}`,
         href,
         at: r.updatedAt,
+        state: `pending:${r.updatedAt.toISOString()}`,
       });
     }
     if (r.status === "changes_requested" && r.reviewedAt) {
@@ -234,6 +244,7 @@ export async function getDashboard(tournamentId: string | null) {
         detail: `Fix by ${formatDateTimeIST(fixBy)} IST (${relativeTime(fixBy, now)})`,
         href,
         at: r.reviewedAt,
+        state: `changes:${r.reviewedAt.toISOString()}`,
       });
     }
     if (r.dateChangeResponse === "pending") {
@@ -246,6 +257,7 @@ export async function getDashboard(tournamentId: string | null) {
         detail: "No reply to the date change yet",
         href,
         at: r.updatedAt,
+        state: `date:${r.updatedAt.toISOString()}`,
       });
     }
   }
@@ -259,9 +271,13 @@ export async function getDashboard(tournamentId: string | null) {
       detail: `${e.note ?? "Email"} · ${relativeTime(e.createdAt, now)}`,
       href: registrationAdminHref(e.registration.id),
       at: e.createdAt,
+      state: "email",
     });
   }
   attention.sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.at.getTime() - b.at.getTime());
+  // Items this admin dismissed stay hidden until they change (see AdminDismissal).
+  const dismissed = new Map(dismissals.map((x) => [x.itemId, x.itemState]));
+  const visible = attention.filter((a) => dismissed.get(a.id) !== a.state);
 
   const sent = emailGroups.find((g) => g.type === "email_sent")?._count ?? 0;
   const failed = emailGroups.find((g) => g.type === "email_failed")?._count ?? 0;
@@ -279,7 +295,8 @@ export async function getDashboard(tournamentId: string | null) {
     categoryRows,
     showUnknownGender: hasUnknownGender,
     chart: dailyRegistrationsAndEdits(chartEvents, days),
-    attention,
+    attention: visible,
+    dismissedCount: attention.length - visible.length,
     email: {
       windowDays: EMAIL_WINDOW_DAYS,
       sent,

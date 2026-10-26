@@ -35,6 +35,9 @@ const ACTION_LABEL: Record<string, string> = {
   "alert.registration": "Registration error alert",
   "storage.cleanup": "Removed unused stored files",
   "retention.age_proofs": "Age-proof clean-up",
+  "message.handled": "Marked a message handled",
+  "message.delete": "Deleted a message",
+  "email.clear_failed": "Cleared failed emails",
 };
 
 export default async function AdminActivityPage() {

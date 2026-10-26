@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { deleteObjects, listKeys } from "@/lib/s3";
+import { deleteRegistrationWithFiles } from "@/lib/registration-delete";
 import { requireAdminPage } from "@/lib/require-admin";
 import { logAdminAction, type AdminAction } from "@/lib/audit-log";
 import { emailForStatusChange } from "@/lib/registration-notify";
@@ -148,14 +148,7 @@ export async function deleteRegistration(
   const typed = String(formData.get("confirm") ?? "").trim();
   const r = await prisma.registration.findUnique({
     where: { id },
-    select: {
-      fullName: true,
-      registrationNo: true,
-      tournamentId: true,
-      passportPhotoKey: true,
-      ageProofKey: true,
-      tournament: { select: { title: true, slug: true } },
-    },
+    select: { registrationNo: true },
   });
   if (!r) return { ok: false, message: "This registration no longer exists." };
   const expected = r.registrationNo ?? "DELETE";
@@ -163,24 +156,9 @@ export async function deleteRegistration(
     return { ok: false, message: `Type ${expected} exactly to confirm.` };
   }
 
-  await prisma.registration.delete({ where: { id } });
-  const cachedCards = (await listKeys(`id-cards/${id}/`)) ?? [];
-  const docs = await deleteObjects([r.passportPhotoKey ?? "", r.ageProofKey ?? "", ...cachedCards]);
-  const docsNote = docs.failed.length
-    ? `; ${docs.failed.length} stored file(s) couldn't be deleted: ${docs.failed.map((f) => `${f.key} (${f.error})`).join(", ")}`
-    : docs.deleted.length
-      ? `; ${docs.deleted.length} stored file(s) deleted`
-      : "";
-  await logAdminAction({
-    actorEmail: session.user!.email!,
-    action: "registration.delete",
-    targetType: "Registration",
-    targetId: id,
-    summary: `Deleted ${r.fullName}'s registration (${expected}) for "${r.tournament.title}"${docsNote}`,
-  });
-  revalidateRegistration(id, r.tournamentId);
-  revalidateTournamentSeats(r.tournament.slug);
+  const done = await deleteRegistrationWithFiles(id, session.user!.email!);
+  if (!done) return { ok: false, message: "This registration no longer exists." };
   redirect(
-    `/admin/registrations?${new URLSearchParams({ deleted: expected, files: docs.failed.length ? "kept" : "deleted" })}`
+    `/admin/registrations?${new URLSearchParams({ deleted: expected, files: done.filesFailed.length ? "kept" : "deleted" })}`
   );
 }

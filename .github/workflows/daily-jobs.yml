@@ -35,6 +35,15 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             https://nagaratharschesschampionship.org/api/cron/document-retention
 
+  housekeeping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete messages 48 h after they were handled, and email logs older than 30 days
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 120 -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            https://nagaratharschesschampionship.org/api/cron/housekeeping
+
   registration-dry-run:
     runs-on: ubuntu-latest
     steps:

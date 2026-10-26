@@ -24,13 +24,23 @@ export type AdminAction =
   | "storage.cleanup"
   | "retention.age_proofs"
   | "admin_user.create"
-  | "admin_user.delete";
+  | "admin_user.delete"
+  | "message.handled"
+  | "message.delete"
+  | "email.clear_failed";
 
 /** Records an admin action. Never throws — a logging failure shouldn't block the action itself. */
 export async function logAdminAction(params: {
   actorEmail: string;
   action: AdminAction;
-  targetType: "Tournament" | "Registration" | "ClassProgram" | "AdminLogin" | "Email" | "AdminUser";
+  targetType:
+    | "Tournament"
+    | "Registration"
+    | "ClassProgram"
+    | "AdminLogin"
+    | "Email"
+    | "AdminUser"
+    | "ContactMessage";
   targetId: string;
   summary: string;
 }) {

@@ -17,8 +17,11 @@ import { Modal } from "@/components/modal";
 import { IdCardViewer } from "@/components/admin/id-card-frame";
 import { Button, buttonClasses } from "@/components/ui";
 import type { BulkResult } from "@/app/admin/registrations/actions";
+import type { ActionResult } from "@/app/admin/registrations/[id]/actions";
+import { DeleteRegistrationForm } from "@/components/admin/registration-admin-forms";
 
 type BulkAction = (state: BulkResult, formData: FormData) => Promise<BulkResult>;
+type SingleAction = (state: ActionResult, formData: FormData) => Promise<ActionResult>;
 
 const SHORTCUTS: [string, string][] = [
   ["/", "Search"],
@@ -136,6 +139,9 @@ export function PlayerTable({
   offset,
   approve,
   requestChanges,
+  bulkDelete,
+  deleteOne,
+  canBulkDelete,
 }: {
   rows: PlayerRow[];
   filters: PlayerFilters;
@@ -143,6 +149,11 @@ export function PlayerTable({
   offset: number;
   approve: BulkAction;
   requestChanges: BulkAction;
+  /** Super user only: "Delete selected". */
+  bulkDelete: BulkAction;
+  /** The single Delete (same as on the player's page). */
+  deleteOne: SingleAction;
+  canBulkDelete: boolean;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -151,6 +162,9 @@ export function PlayerTable({
   const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<BulkResult>(null);
   const [card, setCard] = useState<PlayerRow | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [typedDelete, setTypedDelete] = useState("");
+  const [deleting, setDeleting] = useState<PlayerRow | null>(null);
   const rowRefs = useRef<(HTMLElement | null)[]>([]);
 
   // Run a bulk action, then: show its summary, clear the selection if anything
@@ -160,6 +174,8 @@ export function PlayerTable({
     if (r && (r.done > 0 || r.skipped > 0)) {
       if (r.done > 0) setSelected(new Set());
       setAsking(false);
+      setConfirmingDelete(false);
+      setTypedDelete("");
       setResult(r);
       router.refresh();
     }
@@ -167,6 +183,7 @@ export function PlayerTable({
   };
   const [, approveAction, approving] = useActionState(after(approve), null);
   const [changesState, changesAction, requesting] = useActionState(after(requestChanges), null);
+  const [deleteState, deleteAction, bulkDeleting] = useActionState(after(bulkDelete), null);
 
   const toggle = (id: string) =>
     setSelected((s) => {
@@ -181,7 +198,8 @@ export function PlayerTable({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement;
-      if (asking || card || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (asking || card || confirmingDelete || deleting || e.metaKey || e.ctrlKey || e.altKey)
+        return;
       if (el.closest("input, textarea, select, [contenteditable=true]")) {
         if (e.key === "Escape") (el as HTMLElement).blur();
         return;
@@ -204,12 +222,13 @@ export function PlayerTable({
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, asking, card, rows, router]);
+  }, [active, asking, card, confirmingDelete, deleting, rows, router]);
 
   const plainHead =
     "sticky top-0 z-10 bg-card px-3 py-2 font-medium shadow-[inset_0_-1px_0_var(--border)]";
   const ids = [...selected];
   const printable = rows.filter((r) => selected.has(r.id) && isConfirmed(r)).map((r) => r.id);
+  const selectedRows = rows.filter((r) => selected.has(r.id));
 
   return (
     <div className="space-y-3">
@@ -278,6 +297,17 @@ export function PlayerTable({
               >
                 Print ID cards
               </button>
+            )}
+            {canBulkDelete && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setConfirmingDelete(true)}
+                className="border-red-700 text-red-700 hover:bg-red-700 hover:text-white"
+              >
+                Delete selected
+              </Button>
             )}
             <button
               type="button"
@@ -415,6 +445,14 @@ export function PlayerTable({
                     >
                       View
                     </Link>
+                    <button
+                      type="button"
+                      onClick={() => setDeleting(r)}
+                      className="text-xs font-semibold text-red-700 hover:underline"
+                      aria-label={`Delete ${r.fullName}'s registration`}
+                    >
+                      Delete
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -476,6 +514,14 @@ export function PlayerTable({
               >
                 View
               </Link>
+              <button
+                type="button"
+                onClick={() => setDeleting(r)}
+                className="px-2 text-xs font-semibold text-red-700 hover:underline"
+                aria-label={`Delete ${r.fullName}'s registration`}
+              >
+                Delete
+              </button>
             </div>
           </li>
         ))}
@@ -515,6 +561,85 @@ export function PlayerTable({
               </Button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {confirmingDelete && (
+        <Modal
+          title={`Delete ${selected.size} registration${selected.size === 1 ? "" : "s"}`}
+          onClose={() => {
+            setConfirmingDelete(false);
+            setTypedDelete("");
+          }}
+        >
+          <form action={deleteAction} className="space-y-3 text-sm">
+            {ids.map((id) => (
+              <input key={id} type="hidden" name="ids" value={id} />
+            ))}
+            <p className="text-foreground/70">
+              Deletes these registrations, their timelines and their stored photo, age proof and
+              ID cards for good, and frees their seats. Withdrawing keeps the record instead.
+            </p>
+            <ul className="max-h-48 overflow-auto rounded-md border border-border bg-background px-3 py-2">
+              {selectedRows.map((r) => (
+                <li key={r.id} className="flex gap-3 py-0.5">
+                  <span className="w-16 flex-none font-mono text-xs leading-5">
+                    {r.registrationNo ?? "—"}
+                  </span>
+                  <span className="min-w-0 truncate">{r.fullName}</span>
+                </li>
+              ))}
+            </ul>
+            <label htmlFor="bulk-delete-confirm" className="block font-medium text-charcoal">
+              Type <span className="font-mono">DELETE</span> to confirm
+            </label>
+            <input
+              id="bulk-delete-confirm"
+              name="confirm"
+              value={typedDelete}
+              onChange={(e) => setTypedDelete(e.target.value)}
+              autoComplete="off"
+              autoFocus
+              className="w-full max-w-[16rem] rounded-md border border-border bg-card px-3 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
+            />
+            {deleteState && !deleteState.done && deleteState.message && (
+              <p className="text-red-700">{deleteState.message}</p>
+            )}
+            <div className="flex gap-2">
+              <Button
+                type="submit"
+                variant="dark"
+                disabled={bulkDeleting || typedDelete.trim().toUpperCase() !== "DELETE"}
+                loading={bulkDeleting}
+                className="bg-red-700 hover:bg-red-800"
+              >
+                {bulkDeleting ? "Deleting…" : `Delete ${selected.size}`}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setConfirmingDelete(false);
+                  setTypedDelete("");
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {deleting && (
+        <Modal
+          title={`Delete ${deleting.fullName}'s registration`}
+          onClose={() => setDeleting(null)}
+        >
+          <DeleteRegistrationForm
+            id={deleting.id}
+            confirmText={deleting.registrationNo ?? "DELETE"}
+            action={deleteOne}
+          />
         </Modal>
       )}
 

@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { requireAdminPage } from "@/lib/require-admin";
+import { isSuperAdmin, requireAdminPage } from "@/lib/require-admin";
 import { parsePlayerFilters, playerFiltersQuery } from "@/lib/player-filters";
 import { getPlayerList } from "@/lib/player-list";
 import { EmptyState, buttonClasses } from "@/components/ui";
 import { PlayerFiltersBar } from "@/components/admin/player-filters-bar";
 import { PlayerTable } from "@/components/admin/player-table";
-import { bulkApprove, bulkRequestChanges } from "./actions";
+import { bulkApprove, bulkDelete, bulkRequestChanges } from "./actions";
+import { deleteRegistration } from "./[id]/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +16,10 @@ export default async function PlayersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireAdminPage();
+  const session = await requireAdminPage();
   const params = await searchParams;
   const filters = parsePlayerFilters(params);
-  // Set by the detail page after a delete.
+  // Set after a single delete (from the player's page or a row's Delete).
   const deleted = typeof params.deleted === "string" ? params.deleted.slice(0, 40) : null;
   const filesKept = params.files === "kept";
   const { total, rows, tournaments, kovils } = await getPlayerList(filters);
@@ -80,6 +81,9 @@ export default async function PlayersPage({
             offset={first - 1}
             approve={bulkApprove}
             requestChanges={bulkRequestChanges}
+            bulkDelete={bulkDelete}
+            deleteOne={deleteRegistration}
+            canBulkDelete={isSuperAdmin(session)}
           />
           <nav
             aria-label="Pages"

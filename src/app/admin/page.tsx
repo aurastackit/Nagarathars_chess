@@ -11,6 +11,9 @@ import {
 } from "@/lib/admin-dashboard";
 import { RegistrationsVsEditsChart } from "@/components/admin/charts-lazy";
 import { TournamentSwitcher } from "@/components/admin/tournament-switcher";
+import { ClearFailedForm } from "@/components/admin/clear-failed-form";
+import { PendingButton } from "@/components/pending-button";
+import { clearFailedEmails, dismissAttention } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,20 +29,21 @@ export default async function AdminDashboardPage({
 }: {
   searchParams: Promise<{ t?: string }>;
 }) {
-  await requireAdminPage();
+  const session = await requireAdminPage();
+  const me = session.user!.email!;
   const { t } = await searchParams;
   // An explicit ?t= can load in parallel with the switcher's list; otherwise
   // the list decides the default tournament first.
   const explicit = t && t !== "all" ? t : null;
   const [{ list, defaultId }, early] = await Promise.all([
     getDashboardTournaments(),
-    t === "all" ? getDashboard(null) : explicit ? getDashboard(explicit) : null,
+    t === "all" ? getDashboard(null, me) : explicit ? getDashboard(explicit, me) : null,
   ]);
   const selected = t === "all" ? null : (list.find((x) => x.id === t)?.id ?? defaultId);
   const d =
     early && (t === "all" || early.tournament?.id === selected)
       ? early
-      : await getDashboard(selected);
+      : await getDashboard(selected, me);
   const tour = d.tournament;
   const s = d.statuses;
 
@@ -195,6 +199,7 @@ export default async function AdminDashboardPage({
             <h2 className="text-sm font-semibold text-charcoal">Needs attention</h2>
             <span className="text-xs text-foreground/50">
               {d.attention.length} item{d.attention.length === 1 ? "" : "s"}
+              {d.dismissedCount > 0 && ` · ${d.dismissedCount} dismissed`}
             </span>
           </div>
           {d.attention.length === 0 ? (
@@ -204,10 +209,10 @@ export default async function AdminDashboardPage({
           ) : (
             <ul className="mt-3 divide-y divide-border">
               {d.attention.slice(0, 8).map((a) => (
-                <li key={a.id}>
+                <li key={a.id} className="flex items-start gap-1">
                   <Link
                     href={a.href}
-                    className="flex items-start gap-3 py-2.5 hover:bg-charcoal/[0.03]"
+                    className="flex min-w-0 flex-1 items-start gap-3 py-2.5 hover:bg-charcoal/[0.03]"
                   >
                     <span
                       className={`mt-0.5 min-w-[4.75rem] flex-none whitespace-nowrap rounded px-1.5 py-0.5 text-center text-[11px] font-semibold uppercase tracking-wide ${
@@ -229,6 +234,18 @@ export default async function AdminDashboardPage({
                     </span>
                     <span className="flex-none text-xs font-semibold text-gold-ink">Open →</span>
                   </Link>
+                  <form action={dismissAttention} className="flex-none py-2">
+                    <input type="hidden" name="itemId" value={a.id} />
+                    <input type="hidden" name="itemState" value={a.state} />
+                    <PendingButton
+                      type="submit"
+                      title="Hide this for you until it changes"
+                      aria-label={`Dismiss: ${a.who}, ${a.title}`}
+                      className="rounded px-1.5 py-0.5 text-xs font-medium text-foreground/50 hover:bg-charcoal/5 hover:text-charcoal disabled:opacity-60"
+                    >
+                      Dismiss
+                    </PendingButton>
+                  </form>
                 </li>
               ))}
             </ul>
@@ -275,6 +292,12 @@ export default async function AdminDashboardPage({
               </>
             )}
           </p>
+          {d.email.failed > 0 && (
+            <ClearFailedForm
+              tournamentId={tour?.id ?? null}
+              action={clearFailedEmails}
+            />
+          )}
         </Card>
       </div>
 
