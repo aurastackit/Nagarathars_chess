@@ -9,7 +9,7 @@ import { renderIdCardPdf, renderIdCardSheetPdf, type IdCardData } from "./pdf";
 import { newVerifyToken } from "./verify-token";
 
 /** Bump when the card design changes, so every cached PDF is regenerated. */
-const TEMPLATE_VERSION = 4;
+const TEMPLATE_VERSION = 5;
 
 /** Most cards one sheet request will render. */
 export const MAX_SHEET_CARDS = 100;

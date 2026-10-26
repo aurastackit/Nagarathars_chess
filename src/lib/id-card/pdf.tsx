@@ -156,31 +156,26 @@ const FOOTER_H = 24;
 /** Safe print margin from the trim edge (about 2.5 mm). */
 const SAFE = 7;
 /**
- * "Powered by" + the Aurastack logo (which carries the name): a small
- * card-coloured chip at the right end of the orange footer, inside the safe
- * margin and flush with the QR's right edge (the QR keeps its size and place).
- * Logo 5 mm tall, text 4 pt muted.
+ * "Powered by AURASTACK": a small charcoal chip at the right end of the orange
+ * footer, inside the safe margin and flush with the QR's right edge (the QR
+ * keeps its size and place). White text (4 pt regular, 4.3 pt bold name) and
+ * the single-colour white Aurastack mark, with about 0.8 mm of padding. The
+ * mark is used without its wordmark, which would be unreadably small here.
  */
 const CREDIT_PNG = { data: Buffer.from(CREDIT_LOGO.base64, "base64"), format: "png" as const };
-const CREDIT_LOGO_H = 5 * PT_PER_MM;
-const CREDIT_LOGO_W = (CREDIT_LOGO_H * CREDIT_LOGO.width) / CREDIT_LOGO.height;
-const CREDIT_TEXT_W = 24; // "Powered by" is about 23 pt wide at 4 pt
-const CREDIT_PAD = 1.2;
+const CREDIT_W = 45.5;
+const CREDIT_H = 16;
+const CREDIT_PAD = 0.8 * PT_PER_MM;
 const CREDIT_GAP = 1.5;
-const CREDIT_W = CREDIT_PAD + CREDIT_TEXT_W + CREDIT_GAP + CREDIT_LOGO_W + CREDIT_PAD;
-const CREDIT_H = CREDIT_LOGO_H + 1.8;
+const CREDIT_MARK_H = CREDIT_H - 2 * CREDIT_PAD;
+const CREDIT_MARK_W = (CREDIT_MARK_H * CREDIT_LOGO.width) / CREDIT_LOGO.height;
+// 27.5 pt: "AURASTACK" is 26.8 pt wide in 4.3 pt bold.
+const CREDIT_TEXT_W = CREDIT_W - 2 * CREDIT_PAD - CREDIT_GAP - CREDIT_MARK_W;
 /** The PLAYER ID is centred in the footer's left part, clear of the credit. */
 const PLAYER_ID_W = CARD_W - SAFE - CREDIT_W - 4 - SAFE;
 
 function Credit() {
-  const line = {
-    fontFamily: FONT,
-    fontSize: 4,
-    fontWeight: 600,
-    lineHeight: 1.15,
-    color: BRAND.muted,
-    textAlign: "right",
-  } as const;
+  const line = { fontFamily: FONT, color: "#ffffff", textAlign: "right", lineHeight: 1.2 } as const;
   return (
     <View
       style={{
@@ -191,18 +186,19 @@ function Credit() {
         height: CREDIT_H,
         paddingHorizontal: CREDIT_PAD,
         borderRadius: 2,
-        backgroundColor: BRAND.card,
+        backgroundColor: BRAND.ink,
         flexDirection: "row",
         alignItems: "center",
       }}
     >
       <View style={{ width: CREDIT_TEXT_W }}>
-        <Text style={line}>Powered by</Text>
+        <Text style={{ ...line, fontSize: 4, fontWeight: 400 }}>Powered by</Text>
+        <Text style={{ ...line, fontSize: 4.3, fontWeight: 700 }}>AURASTACK</Text>
       </View>
       {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image (PDF, not HTML) */}
       <Image
         src={CREDIT_PNG}
-        style={{ marginLeft: CREDIT_GAP, width: CREDIT_LOGO_W, height: CREDIT_LOGO_H }}
+        style={{ marginLeft: CREDIT_GAP, width: CREDIT_MARK_W, height: CREDIT_MARK_H }}
       />
     </View>
   );
