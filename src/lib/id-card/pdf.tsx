@@ -156,14 +156,15 @@ const FOOTER_H = 24;
 /** Safe print margin from the trim edge (about 2.5 mm). */
 const SAFE = 7;
 /**
- * "Designed & powered by Aurastack": a small card-coloured chip at the right end
- * of the orange footer, inside the safe margin and flush with the QR's right
- * edge (the QR keeps its size and place). Logo 5 mm tall, text 4 pt muted.
+ * "Powered by" + the Aurastack logo (which carries the name): a small
+ * card-coloured chip at the right end of the orange footer, inside the safe
+ * margin and flush with the QR's right edge (the QR keeps its size and place).
+ * Logo 5 mm tall, text 4 pt muted.
  */
 const CREDIT_PNG = { data: Buffer.from(CREDIT_LOGO.base64, "base64"), format: "png" as const };
 const CREDIT_LOGO_H = 5 * PT_PER_MM;
 const CREDIT_LOGO_W = (CREDIT_LOGO_H * CREDIT_LOGO.width) / CREDIT_LOGO.height;
-const CREDIT_TEXT_W = 23; // "powered by" is 22.9 pt wide at 4 pt
+const CREDIT_TEXT_W = 24; // "Powered by" is about 23 pt wide at 4 pt
 const CREDIT_PAD = 1.2;
 const CREDIT_GAP = 1.5;
 const CREDIT_W = CREDIT_PAD + CREDIT_TEXT_W + CREDIT_GAP + CREDIT_LOGO_W + CREDIT_PAD;
@@ -196,9 +197,7 @@ function Credit() {
       }}
     >
       <View style={{ width: CREDIT_TEXT_W }}>
-        <Text style={line}>Designed &amp;</Text>
-        <Text style={line}>powered by</Text>
-        <Text style={line}>Aurastack</Text>
+        <Text style={line}>Powered by</Text>
       </View>
       {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image (PDF, not HTML) */}
       <Image
