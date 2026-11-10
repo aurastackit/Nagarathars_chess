@@ -142,9 +142,14 @@ function ClassesComingSoon() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/60 to-charcoal/10" />
         <div className="relative mx-auto w-full max-w-6xl px-4 pb-10">
-          <span className="inline-flex rounded-full bg-gold px-3 py-1 text-xs font-semibold uppercase tracking-wider text-charcoal">
-            ONLINE CHESS CLASSES
-          </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-gold">
+              ONLINE CHESS CLASSES
+            </p>
+            <span className="inline-flex rounded-full bg-gold px-3 py-1 text-xs font-semibold uppercase tracking-wider text-charcoal">
+              Coming soon
+            </span>
+          </div>
           <h1 className="h1 mt-4">Learn. Improve. Compete - Beyond the Tournament.</h1>
           <p className="mt-3 max-w-2xl text-lg text-white/80">
             We are preparing structured online coaching so you can keep improving between
