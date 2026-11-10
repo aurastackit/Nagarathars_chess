@@ -29,9 +29,8 @@ export function SiteFooter() {
           />
           <p className="mt-3 text-white/60">Think Ahead, Win Ahead.</p>
           <p className="mt-4 max-w-xs text-white/60">
-            {CLASSES_ENABLED
-              ? "A community-driven initiative bringing chess tournaments and online coaching to local, non-rated players — open to every age group, at no cost to get started."
-              : "A community-driven initiative bringing chess tournaments (and, soon, online coaching) to local, non-rated players — open to every age group, at no cost to get started."}
+            Premier community chess - local tournaments today, online mastery tomorrow. Open to all
+            ages and skill levels. No rating required. Free to start.
           </p>
         </div>
         <div>

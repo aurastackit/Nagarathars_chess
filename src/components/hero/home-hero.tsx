@@ -4,6 +4,13 @@ import { CLASSES_ENABLED } from "@/lib/features";
 import { LiveBoard } from "./live-board";
 import { TournamentChip } from "./tournament-chip";
 
+// The three short points under the headline (approved copy, Nov 2026).
+const HERO_POINTS = [
+  "Participate in forthcoming Regional Invitational Tournaments and champion Nagarathar community.",
+  "The program is accessible across all skill tiers, with no prior rating requirement.",
+  "Comprehensive Online Masterclasses will be launched shortly.",
+];
+
 /**
  * Home page hero: headline and calls to action beside the Live Board, on warm
  * ivory with a faint Athangudi tile pattern and a soft green glow behind the
@@ -43,11 +50,12 @@ export function HomeHero({
         {/* Desktop: text | board in row 1, the text centred on the board alone;
             the tournament card sits under the board in row 2. Mobile: one column. */}
         <div className="grid gap-y-10 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-0">
-          {/* On desktop the text doesn't set row 1's height: it's centred on the board
-              (and may reach a little above and below it), so the card stays right under
-              the board and on screen. */}
+          {/* On desktop the text doesn't set row 1's height: it's centred on the board, so
+              the card stays right under the board and on screen. When the text is taller
+              than the board (short laptop screens) it starts at the board's top and runs
+              on below it instead of rising under the header (safe centring). */}
           <div className="lg:relative lg:col-span-6 lg:row-start-1">
-            <div className="flex flex-col items-start gap-5 lg:absolute lg:inset-x-0 lg:top-1/2 lg:-translate-y-1/2">
+            <div className="flex flex-col items-start gap-5 lg:absolute lg:inset-0 lg:justify-center-safe">
               {/* Not animated: it's the page's LCP element, and an element that starts at
                 opacity 0 isn't counted until much later. The rest still fades up. */}
               <h1
@@ -86,20 +94,18 @@ export function HomeHero({
               </div>
               <div
                 className={
-                  "animate-fade-up flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm text-charcoal/75"
+                  "animate-fade-up flex max-w-[52ch] flex-col gap-y-2 pt-1 text-sm text-charcoal/75"
                 }
                 style={{ animationDelay: "300ms" }}
               >
-                {["No FIDE rating needed", "Free entry to most events", "Every age welcome"].map(
-                  (perk) => (
-                    <span key={perk} className="inline-flex items-center gap-1.5">
-                      <span className="text-gold-ink" aria-hidden="true">
-                        ✓
-                      </span>{" "}
-                      {perk}
-                    </span>
-                  )
-                )}
+                {HERO_POINTS.map((point) => (
+                  <span key={point} className="inline-flex items-start gap-1.5">
+                    <span className="text-gold-ink" aria-hidden="true">
+                      ✓
+                    </span>{" "}
+                    {point}
+                  </span>
+                ))}
               </div>
             </div>
           </div>

@@ -3,17 +3,19 @@ import { AGE_CATEGORY_ILLUSTRATIONS } from "@/components/illustrations/age-categ
 
 /**
  * One home-page age category: the category's chess-piece artwork (4:3), then
- * the age range, name and who it's for.
+ * the age range, name, who it's for and a short description.
  */
 export function CategoryCard({
   category,
   kicker,
   title,
+  tagline,
   body,
 }: {
   category: AgeCategoryValue;
   kicker: string;
   title: string;
+  tagline?: string;
   body: string;
 }) {
   const Illustration = AGE_CATEGORY_ILLUSTRATIONS[category];
@@ -26,6 +28,7 @@ export function CategoryCard({
         <h3 className="mt-1 font-display text-2xl font-bold text-charcoal sm:text-[1.75rem]">
           {title}
         </h3>
+        {tagline && <p className="mt-1 text-sm font-semibold text-charcoal/80">{tagline}</p>}
         <p className="mt-2 text-muted">{body}</p>
       </div>
     </article>

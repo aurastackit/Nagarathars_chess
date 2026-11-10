@@ -17,7 +17,7 @@ import { getGallery } from "@/lib/gallery";
 import { CTA_PHOTO } from "@/lib/stock-photos";
 import { KnightIcon, PawnIcon, RookIcon, TrophyIcon } from "@/components/icons/chess-pieces";
 import { CategoryCard } from "@/components/category-card";
-import { AGE_CATEGORIES, ageRangeLabel, type AgeCategoryValue } from "@/lib/age-category";
+import { AGE_CATEGORIES, type AgeCategoryValue } from "@/lib/age-category";
 import { HomeHero } from "@/components/hero/home-hero";
 import { VignetteCard } from "@/components/illustrations/vignettes/vignette-card";
 import { BrowseVignette } from "@/components/illustrations/how-it-works/browse-vignette";
@@ -49,13 +49,13 @@ export const metadata = CLASSES_ENABLED
   ? pageMetadata({
       title: "Chess Tournaments & Classes in Chennai | Nagarathar's Chess",
       description:
-        "Free chess tournaments in Chennai for kids and adults – no FIDE rating needed. Register online for Nagarathar's Chess Championship and join online classes.",
+        "Premier community chess - local tournaments today, online mastery tomorrow. Open to all ages and skill levels. No rating required. Free to start.",
       path: "/",
     })
   : pageMetadata({
       title: "Free Chess Tournaments in Chennai | Nagarathar's Chess",
       description:
-        "Free chess tournaments in Chennai for kids and adults – no FIDE rating needed. Register online for Nagarathar's Chess Championship. Online classes coming soon.",
+        "Premier community chess - local tournaments today, online mastery tomorrow. Open to all ages and skill levels. No rating required. Free to start.",
       path: "/",
     });
 
@@ -69,12 +69,12 @@ function ViewAll({ href }: { href: string }) {
 
 const PROMISES = [
   {
-    title: "No rating, no problem",
-    body: "Every tournament welcomes first-time and non-rated players, not just seasoned competitors.",
+    title: "Universal Entry Standards",
+    body: "Every tournament is intentionally designed to welcome unrated novices and emerging talents alongside seasoned competitors - eliminating all artificial barriers to entry.",
   },
   {
-    title: "Fair, transparent play",
-    body: "Clear age categories and entry rules, with every registration reviewed before it's confirmed.",
+    title: "Integrity & Competitive Fairness",
+    body: "Every bracket operates under structured age classifications and strict entry guidelines. All registrations undergo individual verification prior to confirmation, ensuring absolute competitive integrity.",
   },
   CLASSES_ENABLED
     ? {
@@ -82,72 +82,90 @@ const PROMISES = [
         body: "Online classes run from beginner fundamentals to advanced tactics, group or one-on-one.",
       }
     : {
-        title: "Coaching coming soon",
-        body: "Online classes from beginner to advanced are on the way.",
+        title: "Comprehensive Academy Curriculum - Launching Soon",
+        body: "A progressive digital training syllabus - from foundational theory to master-level strategy - is currently in development.",
       },
   {
-    title: "Free to get started",
-    body: "Most tournaments are free to enter — there's no cost barrier to playing your first event.",
+    title: "Unrestricted Initial Access",
+    body: "To cultivate grassroots participation, premier events feature zero-cost registration - removing financial friction from your competitive debut.",
   },
   {
-    title: "Community-rooted",
-    body: "Run by volunteers from the community, for the community — venues stay close to home.",
+    title: "Grounded in Community Leadership",
+    body: "Organized by dedicated local patrons and chess advocates, our circuits leverage accessible regional venues to keep high-calibre competition close to home.",
   },
   {
-    title: "Every age welcome",
-    body: "Clear categories from Under 11 through Above 19, set automatically from the player's year of birth.",
+    title: "Comprehensive Demographic Inclusivity",
+    body: "Structured divisions span from Under-11 through Senior (19+) brackets, calibrated automatically through birth-year verification for seamless bracket equity.",
   },
 ];
 
 const STEPS = [
   {
     Vignette: BrowseVignette,
-    title: "Browse what's open",
-    body: CLASSES_ENABLED
-      ? "Check upcoming tournaments and class programs — dates, venues, formats, and entry fees are all listed up front."
-      : "Check upcoming tournaments — dates, venues, formats, and entry fees are all listed up front.",
+    title: "Explore the Circuit",
+    lead: "Navigate the circuit with full clarity on dates, venues, formats, and fees.",
+    body: "Discover the upcoming tournament calendar. Every schedule, venue, competitive format, and registration fee is presented with complete transparency - from the very outset.",
   },
   {
     Vignette: RegisterVignette,
-    title: "Register in minutes",
-    body: "Fill in your details, pick your age category, and submit. No FIDE rating or prior tournament experience needed.",
+    title: "Seamless Registration",
+    lead: "Join in minutes, Open to all - no rating, no experience required.",
+    body: "Create your entrant profile in minutes - your category is assigned automatically from your date of birth. No FIDE rating and no prior tournament experience is required to enter.",
   },
   {
     Vignette: PlayVignette,
-    title: "Play & keep improving",
-    body: CLASSES_ENABLED
-      ? "Show up and compete, then carry the momentum into an online class to sharpen your game for the next event."
-      : "Show up and compete, then bring what you learned to the next event and keep sharpening your game.",
+    title: "Compete & Advance",
+    lead: "Play, learn, and advance with every move.",
+    body: "Take your seat at the board, test your preparation against live opposition, and transform every game into measurable progress for the next round.",
   },
 ];
 
-// Who each age category is for. The ages come from AGE_CATEGORIES / ageRangeLabel, never from here.
-const CATEGORY_BODY: Record<AgeCategoryValue, string> = {
-  under_11: "Our youngest players: a friendly first step into tournament chess.",
-  "11_to_18": "School-age players ready to test themselves against others their own age.",
-  above_19: "Adults and experienced players, from first-timers to club regulars.",
+// Marketing names for the age categories (approved copy, Nov 2026). The registration
+// form, admin, emails and ID cards keep the AGE_CATEGORIES labels.
+const CATEGORY_COPY: Record<
+  AgeCategoryValue,
+  { kicker: string; title: string; tagline: string; body: string }
+> = {
+  under_11: {
+    kicker: "Ages 5 - 10",
+    title: "UNDER-11 DIVISION",
+    tagline: "Cadet & Junior Entrants",
+    body: "A welcoming, well-structured introduction to formal competitive chess - designed to nurture confidence, discipline, and a lifelong love for the game in our youngest competitors.",
+  },
+  "11_to_18": {
+    kicker: "Ages 11 - 18",
+    title: "UNDER-19 DIVISION",
+    tagline: "Youth & Scholastic Competitors",
+    body: "Tailored for developing scholastic players seeking to test their tactical proficiency and strategic acumen against peers of comparable standing.",
+  },
+  above_19: {
+    kicker: "Ages 19 & Above",
+    title: "OPEN / SENIOR DIVISION",
+    tagline: "Adult & Advanced Competitors",
+    body: "Open to adult participants of all experience levels - from tournament debutants to seasoned club competitors.",
+  },
 };
 
 const BENEFITS = [
   {
     Vignette: FocusVignette,
-    title: "Sharper focus",
-    body: "Every move demands attention — regular play builds the habit of concentrating for longer stretches.",
+    title: "Cognitive Focus & Attentional Stamina",
+    body: "Every tactical exchange demands absolute situational awareness. Consistent play conditions the mind to filter ambient distraction, reinforce operational discipline, and sustain high-fidelity focus across extended periods of cognitive demand.",
   },
   {
     Vignette: PlanningVignette,
-    title: "Better planning",
-    body: "Thinking several moves ahead carries over into how kids and adults plan schoolwork, projects, and goals.",
+    title: "Long-Horizon Strategic Forecasting",
+    body: "Chess discourages reactive play in favour of multi-turn scenario modelling. Evaluating downstream implications before committing resources mirrors enterprise-level risk mitigation, project staging, and goal-directed capital allocation.",
   },
   {
     Vignette: PatienceVignette,
-    title: "Patience under pressure",
-    body: "Tournament games teach players to stay calm, weigh options, and avoid rushed decisions.",
+    title: "Composure & Analytical Poise Under Constraints",
+    body: "High-stakes tournament clocks and asymmetric board positions require players to balance urgency with precision. This discipline prevents cognitive panic, transforming volatile impulse into structured, rational decision analysis under acute pressure.",
   },
   {
     Vignette: ResilienceVignette,
-    title: "Resilience",
-    body: "Losing a game and coming back to analyze it builds comfort with setbacks — on and off the board.",
+    title: "Reflective Iteration & Resilient Recovery",
+    body: "The post-game postmortem transforms an adverse outcome into empirical study. By systematically dissecting tactical errors without defensiveness, individuals cultivate intellectual humility, adaptive capacity, and an iterative mindset capable of absorbing strategic setbacks and returning stronger.",
   },
 ];
 
@@ -261,9 +279,9 @@ export default async function HomePage() {
       </section>
 
       <Section
-        eyebrow="Getting started"
-        title={<DrawUnderline>How it works</DrawUnderline>}
-        subtitle="From browsing to your first move, in three simple steps."
+        eyebrow="GETTING STARTED"
+        title={<DrawUnderline>Your Journey Begins Here</DrawUnderline>}
+        subtitle="Three steps - Zero Barriers - One Board."
         align="left"
         className={nextBand()}
       >
@@ -273,6 +291,7 @@ export default async function HomePage() {
               key={s.title}
               kicker={String(i + 1).padStart(2, "0")}
               title={s.title}
+              lead={s.lead}
               body={s.body}
               vignette={<s.Vignette />}
             />
@@ -378,9 +397,9 @@ export default async function HomePage() {
       )}
 
       <Section
-        eyebrow="Who can play"
-        title="Age categories"
-        subtitle="Every tournament is played in age groups, so players compete with others their own age."
+        eyebrow="ELIGIBILITY & AGE DIVISIONS"
+        title="Fair play begins with fair pairing"
+        subtitle="To ensure fair, balanced, and competitive play, all tournament events are structured into age-defined categories, pairing participants against peers within their respective competitive bracket - ensuring meaningful progress and a true test of skill at every level."
         align="left"
         className={nextBand()}
       >
@@ -389,16 +408,29 @@ export default async function HomePage() {
             <CategoryCard
               key={c.value}
               category={c.value}
-              kicker={ageRangeLabel(c.value)}
-              title={c.label}
-              body={CATEGORY_BODY[c.value]}
+              kicker={CATEGORY_COPY[c.value].kicker}
+              title={CATEGORY_COPY[c.value].title}
+              tagline={CATEGORY_COPY[c.value].tagline}
+              body={CATEGORY_COPY[c.value].body}
             />
           ))}
         </div>
-        <p className="text-small mt-6 text-muted">
-          Age is counted by year of birth in the tournament year, and your category is set
-          automatically from it.
-        </p>
+        <div className="text-small mt-6 text-muted">
+          <p className="font-semibold text-charcoal">Determination of Age Eligibility</p>
+          <ul className="mt-2 space-y-1">
+            <li>
+              <span className="font-semibold text-foreground">Calendar-Year Classification:</span>{" "}
+              {
+                "Age divisions are determined strictly by the participant's birth year relative to the calendar year of the tournament."
+              }
+            </li>
+            <li>
+              <span className="font-semibold text-foreground">Automated Placement:</span> Category
+              assignment is applied automatically upon registration, based on verified player
+              details.
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {hallOfChampions.length > 0 && (
@@ -450,9 +482,10 @@ export default async function HomePage() {
       )}
 
       <Section
-        eyebrow="Why chess"
-        title={<DrawUnderline>Skills that carry beyond the board</DrawUnderline>}
-        subtitle="Four habits every game quietly builds — in children and adults alike."
+        eyebrow="THE STRATEGIC ARCHITECTURE OF CHESS"
+        title={<DrawUnderline>Executive Capabilities Cultivated on the Board</DrawUnderline>}
+        lead="Chess is not merely a game. It is a training ground for focus, foresight, composure, and resilience - the four executive capabilities that define leadership on and off the board."
+        subtitle="Chess is a dynamic crucible for cognitive discipline, decision-making architecture, and emotional intelligence. Across every stage of professional development and early education, structured engagement with the game cultivates four foundational executive competencies:"
         align="left"
         className={nextBand()}
       >
@@ -470,12 +503,17 @@ export default async function HomePage() {
       </Section>
 
       <Section
-        title="Why choose us"
-        subtitle="Whatever brought you here, we've built this around making chess accessible."
+        title="Open to All. Built on Integrity. Rooted in Community."
+        lead="Just fair competition, verified brackets, world-class training on the way, and high-calibre chess - right in your neighbourhood."
         align="left"
         className={nextBand()}
       >
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <h3 className="h3 text-charcoal">From First Move to Mastery - We Are With You</h3>
+        <p className="text-body mt-2 max-w-2xl text-muted">
+          Regardless of your starting point, our mission is built on democratizing competitive chess
+          and fostering excellence at every level.
+        </p>
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {PROMISES.map((p) => (
             <Card key={p.title} className="h-full p-5">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold/10 text-gold-ink">
@@ -517,7 +555,7 @@ export default async function HomePage() {
         </Section>
       )}
 
-      <Section title="Frequently asked questions" align="left" className={nextBand()}>
+      <Section title="Frequently Asked Questions" align="left" className={nextBand()}>
         <JsonLd data={faqJsonLd(FAQS)} />
         <div className="max-w-3xl space-y-6">
           {FAQS.map((f) => (
@@ -531,11 +569,13 @@ export default async function HomePage() {
 
       <Section className={nextBand()}>
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="h2 text-charcoal">Our goal</h2>
+          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-gold-ink">
+            Our Mission
+          </p>
+          <h2 className="h2 mt-2 text-charcoal">Every Grandmaster started unrated.</h2>
           <p className="text-body mt-4 text-muted">
-            {CLASSES_ENABLED
-              ? "We want every local player who wants a first tournament experience to have one nearby, free of cost, and welcoming to beginners — with the coaching to keep growing long after the last move is played."
-              : "We want every local player who wants a first tournament experience to have one nearby, free of cost, and welcoming to beginners — and, soon, online coaching to keep growing long after the last move is played."}
+            We make competitive chess accessible to everyone: community-driven, free to enter, and
+            welcoming from move one.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <LinkButton href="/about">Read Our Story</LinkButton>
@@ -563,13 +603,16 @@ export default async function HomePage() {
         }
       >
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="h2">Ready to make your first move?</h2>
+          <h2 className="h2">Ready to Play?</h2>
           <p className="text-body mt-4 text-white/75">
-            Registration is free to start, and every event is built to welcome new players.
+            Your move. Your moment. Claim your seat at the board.
+          </p>
+          <p className="text-small mt-2 text-white/60">
+            Registration is free, fast, and open to all skill levels.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <LinkButton href="/tournaments" surface="dark">
-              View Tournaments
+              Register Now
             </LinkButton>
             <LinkButton
               surface="dark"

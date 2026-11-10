@@ -4,6 +4,7 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/json-ld";
 import Image from "next/image";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { CLASSES_ENABLED } from "@/lib/features";
 import { Card, LinkButton, Section } from "@/components/ui";
@@ -81,18 +82,18 @@ async function ClassListings() {
 const PLANNED: { kind: PieceKind; level: string; body: string }[] = [
   {
     kind: "P",
-    level: "Beginner",
-    body: "Learn how every piece moves, basic tactics, opening principles and the rules of tournament play.",
+    level: "FOUNDATION",
+    body: "From first principles to confident play. Master piece dynamics, core tactical patterns, opening fundamentals, and the standard regulations of competitive play.",
   },
   {
     kind: "N",
-    level: "Intermediate",
-    body: "Sharpen tactics, middle-game planning, essential endgames and a simple opening repertoire.",
+    level: "INTERMEDIATE",
+    body: "Sharpen tactics. Master strategy. Own the middlegame. Refine tactical precision, strategic middlegame planning, essential endgame technique, and a structured opening repertoire.",
   },
   {
     kind: "K",
-    level: "Advanced",
-    body: "Deeper calculation, complex endgames and focused preparation for competitive tournaments.",
+    level: "ADVANCED MASTERY",
+    body: "Calculate deeper. Convert precisely. Prepare for FIDE-rated competition. Develop deep calculation, complex endgame conversion, and tailored preparation for international FIDE-rated tournaments.",
   },
 ];
 
@@ -103,19 +104,23 @@ const HOW_IT_WILL_WORK: {
 }[] = [
   {
     Icon: ScreenIcon,
-    title: "Live and online",
-    body: "Interactive sessions you can join from home.",
+    title: "Virtual Interactive Delivery",
+    body: "Real-time, interactive instruction delivered seamlessly across time zones via high-fidelity virtual environments.",
   },
   {
     Icon: PeopleIcon,
-    title: "Group or one-on-one",
-    body: "Small groups to learn together, or personal coaching.",
+    title: "Tailored Learning Structures",
+    body: "Choose between close-knit collaborative syndicates or dedicated individual coaching to match your learning pace.",
   },
-  { Icon: AgesIcon, title: "For every age", body: "Programmes for children and adults." },
+  {
+    Icon: AgesIcon,
+    title: "Multi-Generational Excellence",
+    body: "Specialized tracks designed specifically for youth development and adult mastery alike.",
+  },
   {
     Icon: TrophyIcon,
-    title: "Linked to our tournaments",
-    body: "Practise what you learn at our community events.",
+    title: "Tournament-Connected Application",
+    body: "Bridge classroom concepts directly into competitive play through our signature league and tournament ecosystem.",
   },
 ];
 
@@ -138,16 +143,16 @@ function ClassesComingSoon() {
         <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/60 to-charcoal/10" />
         <div className="relative mx-auto w-full max-w-6xl px-4 pb-10">
           <span className="inline-flex rounded-full bg-gold px-3 py-1 text-xs font-semibold uppercase tracking-wider text-charcoal">
-            Coming soon
+            ONLINE CHESS CLASSES
           </span>
-          <h1 className="h1 mt-4">Online Chess Classes</h1>
+          <h1 className="h1 mt-4">Learn. Improve. Compete - Beyond the Tournament.</h1>
           <p className="mt-3 max-w-2xl text-lg text-white/80">
-            We&apos;re preparing structured online coaching so players can keep improving between
-            tournaments. Join the list and we&apos;ll tell you first when classes open.
+            We are preparing structured online coaching so you can keep improving between
+            tournaments. Join the waitlist and be the first to know when classes open.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <LinkButton href="#notify" surface="dark" className="py-3">
-              Get notified
+              Be first in. Join the Waitlist
             </LinkButton>
             <LinkButton
               href="/tournaments"
@@ -161,9 +166,17 @@ function ClassesComingSoon() {
         </div>
       </section>
 
-      <Section title="What we're planning" align="left" className="bg-background">
+      <Section
+        eyebrow="UPCOMING CURRICULUM"
+        title="Your Training Continues After the Last Move."
+        lead="Tournaments test you. Coaching transforms you."
+        subtitle="Join our structured Online Chess Classes - designed to keep you improving between events, at every level."
+        align="left"
+        className="bg-background"
+      >
         <p className="text-small -mt-4 mb-6 text-muted">
-          Planned programmes – details may change before launch.
+          Program outlines represent planned curricula and are subject to minor adjustments prior to
+          official launch.
         </p>
         <div className="grid gap-6 md:grid-cols-3">
           {PLANNED.map((p) => (
@@ -178,7 +191,7 @@ function ClassesComingSoon() {
         </div>
       </Section>
 
-      <Section title="How classes will work" align="left" className="bg-card">
+      <Section title="How Our Programs Work?" align="left" className="bg-card">
         <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
           {HOW_IT_WILL_WORK.map(({ Icon, title, body }) => (
             <div key={title} className="flex items-start gap-4">
@@ -196,8 +209,8 @@ function ClassesComingSoon() {
 
       <div id="notify" className="scroll-mt-24">
         <Section
-          title="Be the first to know"
-          subtitle="Leave your email and we'll let you know as soon as registrations open. No spam – just one message when classes launch."
+          title="Join the Priority Waitlist immediately"
+          subtitle="Register your interest today and receive exclusive early notification when enrolment opens."
           className="bg-background"
         >
           <div className="mx-auto max-w-2xl">
@@ -210,6 +223,26 @@ function ClassesComingSoon() {
           </div>
         </Section>
       </div>
+
+      <Section align="left" className="bg-card">
+        <Link
+          href="/tournaments"
+          className="group flex items-start gap-4 rounded-lg border border-border bg-background p-6 shadow-sm transition-colors hover:border-gold-ink/50"
+        >
+          <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-gold/10 text-gold-ink">
+            <TrophyIcon className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="h3 block text-foreground group-hover:underline">
+              Local Tournaments <span aria-hidden="true">&rarr;</span>
+            </span>
+            <span className="text-small mt-1 block text-muted">
+              Access upcoming community fixtures with complimentary registration - inviting rated
+              and unrated players to enter the competitive arena.
+            </span>
+          </span>
+        </Link>
+      </Section>
     </>
   );
 }

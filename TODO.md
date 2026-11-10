@@ -105,5 +105,6 @@ them off here as they're done.
 - [ ] Completed tournament pages still show the seats bar ("0 / N seats filled" on /tournaments cards and the detail page); hide it once the event has ended.
 - [ ] Admin tournament form accepts past dates, but the deadline must be before the start date, so a held event needs a past deadline too (no future-date block exists).
 - [x] `npx tsx scripts/add-videos.ts` failed on "server-only" (video.ts imported s3.ts); fixed 24 Oct when the in-page video player was removed.
-- Copy still says only year of birth is collected: src/app/privacy/page.tsx:45, src/data/faqs.ts:15, registration-notice.tsx:115 (form now collects full date of birth).
+- Copy still says only year of birth is collected: src/app/privacy/page.tsx:45, registration-notice.tsx:115 (FAQ fixed by the Nov 2026 copy) (form now collects full date of birth).
 - [ ] npm audit (26 Oct): next (critical), zod, follow-redirects, source-map-js (high) — none from the photo-step packages; review upgrades.
+- [ ] Nov 2026 copy only replaced the classes-off wording: the CLASSES_ENABLED=true branches (home promise 3, FAQ 4, About pillar 4, classes page listings, layout.tsx default description) still use the old copy.

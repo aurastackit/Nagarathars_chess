@@ -173,12 +173,15 @@ export function Badge({
 export function SectionHeading({
   eyebrow,
   title,
+  lead,
   description,
   align = "center",
   className = "",
 }: {
   eyebrow?: string;
   title: ReactNode;
+  /** A larger line between the title and the description. */
+  lead?: string;
   description?: string;
   align?: "left" | "center";
   className?: string;
@@ -190,6 +193,13 @@ export function SectionHeading({
         <p className="text-xs font-semibold uppercase tracking-[0.15em] text-gold-ink">{eyebrow}</p>
       )}
       <h2 className={`h2 text-charcoal ${eyebrow ? "mt-2" : ""}`}>{title}</h2>
+      {lead && (
+        <p
+          className={`mt-3 font-display text-xl leading-snug text-charcoal/80 ${align === "center" ? "mx-auto max-w-2xl" : "max-w-2xl"}`}
+        >
+          {lead}
+        </p>
+      )}
       {description && (
         <p
           className={`text-body mt-2 text-muted ${align === "center" ? "mx-auto max-w-xl" : "max-w-xl"}`}
@@ -213,6 +223,7 @@ export function SectionHeading({
 export function Section({
   eyebrow,
   title,
+  lead,
   subtitle,
   align = "center",
   tone = "light",
@@ -224,6 +235,7 @@ export function Section({
 }: {
   eyebrow?: string;
   title?: ReactNode;
+  lead?: string;
   subtitle?: string;
   align?: "left" | "center";
   tone?: "light" | "dark";
@@ -237,6 +249,7 @@ export function Section({
     <SectionHeading
       eyebrow={eyebrow}
       title={title}
+      lead={lead}
       description={subtitle}
       align={align}
       className={`${tone === "dark" ? "[&_h2]:text-white [&_p]:text-white/70" : ""} ${headingClassName}`}

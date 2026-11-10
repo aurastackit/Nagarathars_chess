@@ -12,7 +12,9 @@ import { CLASSES_ENABLED } from "@/lib/features";
 import { YouTubeLink } from "@/components/youtube-link";
 import { getHighlightVideoLink } from "@/lib/gallery";
 import { getTournamentStats } from "@/lib/tournament-stats";
-import { getTournamentStatus, LISTED_STATUSES } from "@/lib/tournament-status";
+import { LISTED_STATUSES } from "@/lib/tournament-status";
+import { getNextTournament } from "@/lib/next-tournament";
+import { registerPath } from "@/lib/registration-flow";
 
 // Static, regenerated at most every minute or on demand after an admin
 // change (lib/revalidate-public).
@@ -28,18 +30,16 @@ export const metadata: Metadata = pageMetadata({
 
 const PROMISES = [
   {
-    title: "No rating, no problem",
-    body: CLASSES_ENABLED
-      ? "Every tournament and class is designed to welcome first-time and non-rated players — not just seasoned competitors."
-      : "Every tournament is designed to welcome first-time and non-rated players — not just seasoned competitors.",
+    title: "Where Every Grandmaster Begins",
+    body: "No rating required. Unlimited potential welcomed. Every tournament is intentionally curated to open the arena to unrated talent and debutants alongside seasoned competitors. Your journey starts at square one.",
   },
   {
-    title: "Fair, transparent play",
-    body: "Age categories, entry rules, and results are published clearly, and every registration is reviewed before it's confirmed.",
+    title: "Integrity on Every Square",
+    body: "Transparent standards. Uncompromising fairness. From strict age-category classifications to verified registrations and real-time result publishing, we uphold the highest benchmarks of tournament ethics and operational rigor.",
   },
   {
-    title: "Community first",
-    body: "Events are built around local communities and venues, so players compete close to home and represent people they know.",
+    title: "Roots in the Community, Eyes on the Board",
+    body: "Play for pride. Compete for your community. Rooted in regional hubs and neighborhood venues, our events give players the chance to showcase their craft on home ground, surrounded and supported by the people who believe in them.",
   },
   CLASSES_ENABLED
     ? {
@@ -47,24 +47,31 @@ const PROMISES = [
         body: "Online classes run from absolute beginner fundamentals through advanced tactics, in both group and one-on-one formats.",
       }
     : {
-        title: "Coaching coming soon",
-        body: "Online classes from absolute beginner fundamentals through advanced tactics are on the way, in group and one-on-one formats.",
+        title: "Masterclass Academy (Coming Soon)",
+        body: "Elite Mentorship, Accessible Everywhere. Precision thinking, taught by masters. Structured digital masterclasses spanning foundational mechanics to high-level positional play. Available soon in both interactive cohort workshops and focused 1-on-1 intensive sessions.",
       },
 ];
 
+const STORY = [
+  "The Nagarathar Chess Championship was born from one belief - the royal game belongs to everyone.",
+  "No rating barriers. No prohibitive costs. No distance too far.",
+  "We built premier arenas for grassroots, unrated players of every generation - and masterclasses to carry their growth far beyond the final move.",
+  "This is a movement powered by its own community. Every venue secured, every registration verified, every event crafted - by dedicated volunteers who believe in the power of the board.",
+  "We don't just host tournaments. We cultivate minds. We build camaraderie. We create legacy.",
+  "This is chess, democratized.",
+];
+
 export default async function AboutPage() {
-  const [publishedTournaments, classPrograms, highlight] = await Promise.all([
+  const [publishedTournaments, classPrograms, highlight, nextTournament] = await Promise.all([
     // Every listed tournament for the stats; only published ones can still be open.
     prisma.tournament.findMany({ where: { status: { in: LISTED_STATUSES } } }),
     // No class data on public pages while classes are coming soon (lib/features).
     CLASSES_ENABLED ? prisma.classProgram.count() : Promise.resolve(0),
     getHighlightVideoLink(),
+    getNextTournament(),
   ]);
 
   const tournamentStats = getTournamentStats(publishedTournaments);
-  const upcomingTournaments = publishedTournaments.filter(
-    (t) => t.status === "published" && getTournamentStatus(t) !== "completed"
-  );
 
   const stats = [
     { label: "Tournaments hosted", value: tournamentStats.hosted },
@@ -111,26 +118,21 @@ export default async function AboutPage() {
             className="mx-auto w-full max-w-[360px] rounded-2xl shadow-md"
           />
           <div>
-            <h2 className="h2 text-charcoal">Our story</h2>
-            <p className="mt-4 text-foreground/80">
-              Nagarathar&apos;s Chess Championship started as a simple idea: chess shouldn&apos;t be
-              gated behind ratings, entry fees, or travel to far-off venues. We organize tournaments
-              for local, non-rated players of every age
-              {CLASSES_ENABLED
-                ? ", and pair that with affordable online coaching so players can keep improving between events."
-                : " — with affordable online coaching coming soon, so players can keep improving between events."}
+            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-gold-ink">
+              OUR STORY
             </p>
-            <p className="mt-4 text-foreground/80">
-              Every event is run by volunteers from the community, for the community — from picking
-              venues close to home to reviewing every registration by hand before it&apos;s
-              confirmed.
-            </p>
+            <h2 className="h2 mt-2 text-charcoal">Chess Was Never Meant for the Few.</h2>
+            {STORY.map((line) => (
+              <p key={line} className="mt-3 text-foreground/80">
+                {line}
+              </p>
+            ))}
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-14">
-        <h2 className="h2 text-charcoal">Our promise</h2>
+        <h2 className="h2 text-charcoal">Core Pillars</h2>
         <Reveal className="mt-8 grid gap-6 sm:grid-cols-2">
           {PROMISES.map((p) => (
             <Card key={p.title} className="h-full p-5">
@@ -142,13 +144,9 @@ export default async function AboutPage() {
       </section>
 
       <Section
-        eyebrow="Our trustees"
-        title="The trustees behind the vision"
-        subtitle={
-          CLASSES_ENABLED
-            ? "The trustees who guide our vision and make every tournament, class and registration possible."
-            : "The trustees who guide our vision and make every tournament and registration possible."
-        }
+        title="Board of Trustees"
+        lead="The Custodians of the Vision"
+        subtitle="The stewards providing governance, strategic direction, and enduring support to make every move on the board possible."
         align="left"
         className="bg-card"
       >
@@ -169,29 +167,48 @@ export default async function AboutPage() {
 
       <section className="bg-charcoal/5 py-14">
         <div className="mx-auto max-w-4xl px-4">
-          <h2 className="h2 text-charcoal">Our goal</h2>
-          <p className="mt-4 text-foreground/80">
-            In the near term, we want every local player who wants a first tournament experience to
-            have one nearby, free of cost, and welcoming to beginners. Longer term, we want our
-            strongest players to be ready to compete at state-level events — with the coaching and
-            match experience behind them to do it with confidence.
-          </p>
-          {upcomingTournaments.length > 0 && (
-            <p className="mt-4 text-foreground/80">
-              Right now we have{" "}
-              <span className="font-semibold text-charcoal">{upcomingTournaments.length}</span>{" "}
-              upcoming tournament{upcomingTournaments.length === 1 ? "" : "s"} open for
-              registration.
-            </p>
-          )}
-          <div className="mt-6 flex flex-wrap gap-4">
-            <LinkButton href="/tournaments">View Tournaments</LinkButton>
-            <LinkButton href={CLASSES_ENABLED ? "/classes" : "/gallery"} variant="outline">
-              {CLASSES_ENABLED ? "Explore Classes" : "See our gallery"}
-            </LinkButton>
-          </div>
+          <h2 className="h2 text-charcoal">From Grassroots Foundations to State Arenas</h2>
+          <ul className="mt-4 list-disc space-y-3 pl-5 text-foreground/80">
+            <li>
+              Our immediate mandate is universal access: ensuring every aspiring local player
+              experiences their inaugural tournament in a zero-barrier, cost-free, and high-caliber
+              competitive environment.
+            </li>
+            <li>
+              Our horizon is competitive excellence: building the tactical acumen, systematic
+              coaching pipelines, and psychological resilience necessary to propel our finest
+              homegrown talents onto state podiums.
+            </li>
+          </ul>
         </div>
       </section>
+
+      <Section
+        tone="dark"
+        title="Your Move Awaits."
+        subtitle={
+          nextTournament
+            ? "Registrations are currently live for our next regional championship."
+            : undefined
+        }
+      >
+        <div className="flex flex-wrap justify-center gap-4">
+          <LinkButton
+            href={nextTournament ? registerPath(nextTournament.slug) : "/tournaments"}
+            surface="dark"
+          >
+            Secure your seat at the board
+          </LinkButton>
+          <LinkButton
+            surface="dark"
+            href={CLASSES_ENABLED ? "/classes" : "/gallery"}
+            variant="outline"
+            className="border-white text-white hover:bg-white hover:text-charcoal"
+          >
+            {CLASSES_ENABLED ? "Explore Classes" : "See our gallery"}
+          </LinkButton>
+        </div>
+      </Section>
     </main>
   );
 }
