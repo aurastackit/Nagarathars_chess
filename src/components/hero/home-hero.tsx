@@ -1,6 +1,8 @@
 import type { ComponentProps } from "react";
 import { LinkButton } from "@/components/ui";
 import { CLASSES_ENABLED } from "@/lib/features";
+import { registerPath } from "@/lib/registration-flow";
+import { registerLabel } from "@/lib/tournament-status";
 import { LiveBoard } from "./live-board";
 import { TournamentChip } from "./tournament-chip";
 
@@ -20,7 +22,9 @@ export function HomeHero({
   nextTournament,
   timeLeft,
 }: {
-  nextTournament: ComponentProps<typeof TournamentChip>["tournament"];
+  nextTournament:
+    | (NonNullable<ComponentProps<typeof TournamentChip>["tournament"]> & { entryFee: number })
+    | null;
   timeLeft: ComponentProps<typeof TournamentChip>["timeLeft"];
 }) {
   return (
@@ -81,15 +85,21 @@ export function HomeHero({
                 className="animate-fade-up flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4"
                 style={{ animationDelay: "240ms" }}
               >
-                <LinkButton href="/tournaments" className="w-full py-3 sm:w-auto">
-                  View Tournaments
-                </LinkButton>
+                {/* Register for the open tournament first; the list is the fallback. */}
+                {nextTournament && (
+                  <LinkButton
+                    href={registerPath(nextTournament.slug)}
+                    className="w-full py-3 sm:w-auto"
+                  >
+                    {registerLabel(nextTournament.entryFee)}
+                  </LinkButton>
+                )}
                 <LinkButton
-                  href={CLASSES_ENABLED ? "/classes" : "/gallery"}
-                  variant="outline"
+                  href="/tournaments"
+                  variant={nextTournament ? "outline" : "primary"}
                   className="w-full py-3 sm:w-auto"
                 >
-                  {CLASSES_ENABLED ? "Explore Classes" : "See our gallery"}
+                  View Tournaments
                 </LinkButton>
               </div>
               <div

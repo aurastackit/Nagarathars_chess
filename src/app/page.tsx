@@ -10,6 +10,8 @@ import { LISTED_STATUSES, SEATS_TAKEN_COUNT } from "@/lib/tournament-status";
 import { todayIST } from "@/lib/datetime";
 import { getTournamentStats } from "@/lib/tournament-stats";
 import { TournamentCard } from "@/components/tournament-card";
+import { FeaturedTournamentCard } from "@/components/featured-tournament-card";
+import { FaqAccordion } from "@/components/faq-accordion";
 import { getHallOfChampions } from "@/lib/hall-of-champions";
 import { ClassWaitlistForm } from "@/components/class-waitlist-form";
 import { HERO_MOMENT_PHOTO } from "@/lib/featured-photos";
@@ -310,6 +312,12 @@ export default async function HomePage() {
             icon={<EmptyTournaments className="h-16 w-16" />}
             message="No tournaments published yet — check back soon."
           />
+        ) : tournaments.length === 1 ? (
+          // A single upcoming tournament gets the full width instead of one small card.
+          <FeaturedTournamentCard
+            tournament={tournaments[0]}
+            timeLeft={timeUntilEndOfDayIST(tournaments[0].registrationDeadline)}
+          />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {tournaments.map((t) => (
@@ -319,7 +327,7 @@ export default async function HomePage() {
         )}
       </Section>
 
-      {CLASSES_ENABLED ? (
+      {CLASSES_ENABLED && (
         <>
           <Section
             title="Programs by level"
@@ -376,24 +384,6 @@ export default async function HomePage() {
             )}
           </Section>
         </>
-      ) : (
-        <section className={`py-10 ${nextBand()}`}>
-          <div className="mx-auto max-w-6xl px-4">
-            <div className="flex flex-col items-start gap-4 rounded-lg border border-gold/30 bg-gold/5 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gold-ink">
-                  Coming soon
-                </p>
-                <h2 className="mt-1 text-lg font-semibold text-charcoal">
-                  Online classes are coming soon – join the list to hear first
-                </h2>
-              </div>
-              <LinkButton href="/classes#notify" className="flex-none">
-                Get notified
-              </LinkButton>
-            </div>
-          </div>
-        </section>
       )}
 
       <Section
@@ -557,14 +547,7 @@ export default async function HomePage() {
 
       <Section title="Frequently Asked Questions" align="left" className={nextBand()}>
         <JsonLd data={faqJsonLd(FAQS)} />
-        <div className="max-w-3xl space-y-6">
-          {FAQS.map((f) => (
-            <div key={f.q} className="border-b border-border pb-6 last:border-0">
-              <h3 className="h3 text-foreground">{f.q}</h3>
-              <p className="text-small mt-2 text-muted">{f.a}</p>
-            </div>
-          ))}
-        </div>
+        <FaqAccordion items={FAQS} />
       </Section>
 
       <Section className={nextBand()}>

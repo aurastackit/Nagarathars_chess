@@ -29,8 +29,49 @@ export type TournamentCardData = {
   _count: { registrations: number };
 };
 
-export function TournamentCard({ tournament: t }: { tournament: TournamentCardData }) {
+/** The tournament's poster (whole poster, letterboxed), or the placeholder artwork. */
+export function TournamentPoster({
+  tournament: t,
+  sizes,
+  className = "aspect-video w-full",
+}: {
+  tournament: Pick<TournamentCardData, "title" | "posterImageUrl">;
+  sizes: string;
+  className?: string;
+}) {
+  return isValidImageUrl(t.posterImageUrl) ? (
+    <div className={`relative bg-background ${className}`}>
+      <Image
+        src={t.posterImageUrl}
+        alt={t.title}
+        fill
+        unoptimized={isUploadedPoster(t.posterImageUrl)}
+        sizes={sizes}
+        className="object-contain"
+      />
+    </div>
+  ) : (
+    <div className={className}>
+      <TournamentPlaceholder />
+    </div>
+  );
+}
+
+/** Format badge plus the registration status badge. */
+export function TournamentBadges({ tournament: t }: { tournament: TournamentCardData }) {
   const status = getTournamentStatus(t);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge tone="charcoal">{TOURNAMENT_FORMAT_LABEL[t.format] ?? t.format}</Badge>
+      {status === "open" && <Badge tone="success">Registration open</Badge>}
+      {status === "closing-soon" && <Badge tone="gold-ink">Closing soon</Badge>}
+      {status === "closed" && <Badge tone="gray">Closed</Badge>}
+      {status === "completed" && <Badge tone="gray">Completed</Badge>}
+    </div>
+  );
+}
+
+export function TournamentCard({ tournament: t }: { tournament: TournamentCardData }) {
   const open = canRegisterFor(t);
   const seatsUsed = t._count.registrations;
   const seatsPct = t.maxParticipants
@@ -42,31 +83,13 @@ export function TournamentCard({ tournament: t }: { tournament: TournamentCardDa
     // ones just open their page.
     <Link href={open ? registerPath(t.slug) : `/tournaments/${t.slug}`}>
       <Card className="group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md">
-        {isValidImageUrl(t.posterImageUrl) ? (
-          <div className="relative aspect-video w-full bg-background">
-            <Image
-              src={t.posterImageUrl}
-              alt={t.title}
-              fill
-              unoptimized={isUploadedPoster(t.posterImageUrl)}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-contain"
-            />
-          </div>
-        ) : (
-          <div className="aspect-video w-full">
-            <TournamentPlaceholder />
-          </div>
-        )}
+        <TournamentPoster
+          tournament={t}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+        />
 
         <div className="flex flex-1 flex-col p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="charcoal">{TOURNAMENT_FORMAT_LABEL[t.format] ?? t.format}</Badge>
-            {status === "open" && <Badge tone="success">Registration open</Badge>}
-            {status === "closing-soon" && <Badge tone="gold-ink">Closing soon</Badge>}
-            {status === "closed" && <Badge tone="gray">Closed</Badge>}
-            {status === "completed" && <Badge tone="gray">Completed</Badge>}
-          </div>
+          <TournamentBadges tournament={t} />
 
           <h3 className="h3 mt-2 text-foreground">{t.title}</h3>
           <p className="mt-1 text-sm text-muted">

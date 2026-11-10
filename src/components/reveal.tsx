@@ -3,13 +3,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Fades a block up the first time it scrolls into view.
+ * Lifts a block into place the first time it scrolls into view.
  *
- * Rendered fully visible on the server, so nothing depends on JS loading:
- * after hydration, only a block that's still below the fold is hidden
- * (data-reveal="pending", where nobody can see the switch), and it's shown
- * again when it scrolls in. Blocks already on screen are left alone, and
- * nothing is armed under prefers-reduced-motion. Styles are in globals.css.
+ * Never hides anything: the block is rendered fully visible on the server,
+ * and after hydration one still below the fold only sits a little lower
+ * (data-reveal="pending") until it rises in. Blocks already on screen are
+ * left alone, and nothing is armed under prefers-reduced-motion. Styles are
+ * in globals.css.
  */
 export function Reveal({
   children,

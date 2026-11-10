@@ -72,3 +72,8 @@ export const TOURNAMENT_FORMAT_LABEL: Record<string, string> = {
   rapid: "Rapid",
   blitz: "Blitz",
 };
+
+/** The Register button label: "Register — Free", or the fee when there is one. */
+export function registerLabel(entryFee: number) {
+  return entryFee === 0 ? "Register — Free" : `Register — ₹${entryFee}`;
+}

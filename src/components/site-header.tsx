@@ -12,11 +12,11 @@ import { useNextTournament } from "@/lib/use-next-tournament";
 
 const NAV = [
   { href: "/", label: "Home" },
-  { href: "/classes", label: "Online Classes", soon: !CLASSES_ENABLED },
   { href: "/tournaments", label: "Tournaments" },
   { href: "/gallery", label: "Gallery" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
+  { href: "/classes", label: "Online Classes", soon: !CLASSES_ENABLED },
 ];
 
 /** "Soon" tag on a nav item that isn't live yet (Online Classes — lib/features). */

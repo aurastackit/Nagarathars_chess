@@ -3,7 +3,6 @@ import Image from "next/image";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/json-ld";
-import { prisma } from "@/lib/prisma";
 import { LinkButton, Card, Section } from "@/components/ui";
 import { Reveal } from "@/components/reveal";
 import { TrusteesLineup } from "@/components/trustees-lineup";
@@ -11,8 +10,6 @@ import { COMMITTEE } from "@/data/committee";
 import { CLASSES_ENABLED } from "@/lib/features";
 import { YouTubeLink } from "@/components/youtube-link";
 import { getHighlightVideoLink } from "@/lib/gallery";
-import { getTournamentStats } from "@/lib/tournament-stats";
-import { LISTED_STATUSES } from "@/lib/tournament-status";
 import { getNextTournament } from "@/lib/next-tournament";
 import { registerPath } from "@/lib/registration-flow";
 
@@ -62,23 +59,11 @@ const STORY = [
 ];
 
 export default async function AboutPage() {
-  const [publishedTournaments, classPrograms, highlight, nextTournament] = await Promise.all([
-    // Every listed tournament for the stats; only published ones can still be open.
-    prisma.tournament.findMany({ where: { status: { in: LISTED_STATUSES } } }),
-    // No class data on public pages while classes are coming soon (lib/features).
-    CLASSES_ENABLED ? prisma.classProgram.count() : Promise.resolve(0),
+  // The stats strip lives on Home only.
+  const [highlight, nextTournament] = await Promise.all([
     getHighlightVideoLink(),
     getNextTournament(),
   ]);
-
-  const tournamentStats = getTournamentStats(publishedTournaments);
-
-  const stats = [
-    { label: "Tournaments hosted", value: tournamentStats.hosted },
-    { label: "Cities reached", value: tournamentStats.cities },
-    ...(CLASSES_ENABLED ? [{ label: "Class programs offered", value: classPrograms }] : []),
-    { label: "Tournaments completed", value: tournamentStats.completed },
-  ];
 
   return (
     <main>
@@ -93,17 +78,6 @@ export default async function AboutPage() {
             We&apos;re building a home for local, non-rated chess players — starting with our own
             community and growing one tournament{CLASSES_ENABLED ? " and one class" : ""} at a time.
           </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-14">
-        <div className={`grid gap-4 ${stats.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
-          {stats.map((s) => (
-            <Card key={s.label} className="p-5 text-center">
-              <p className="text-3xl font-bold text-charcoal">{s.value}</p>
-              <p className="text-small mt-1 text-muted">{s.label}</p>
-            </Card>
-          ))}
         </div>
       </section>
 

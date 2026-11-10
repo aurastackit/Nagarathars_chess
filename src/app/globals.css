@@ -170,7 +170,6 @@ body {
   background: radial-gradient(ellipse 120% 100% at 20% 15%, #f6f1e7 0%, #efe6d2 100%);
 }
 
-
 .hero-glow {
   background: radial-gradient(
     circle,
@@ -202,13 +201,12 @@ body {
     color-mix(in srgb, var(--walnut) 13%, var(--card));
 }
 
+/* Entrance motion starts from a visible state: content only moves, it is never hidden. */
 @keyframes fadeUp {
   from {
-    opacity: 0;
     transform: translateY(18px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
@@ -240,16 +238,14 @@ body {
     animation: fadeUp 0.8s ease-out both;
   }
 
-  /* Scroll reveal: set by components/reveal.tsx on blocks below the fold after hydration. */
+  /* Scroll reveal: set by components/reveal.tsx on blocks below the fold after hydration.
+     The block stays fully visible; it only sits a little lower until it rises into place. */
   [data-reveal="pending"] {
-    opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(16px);
   }
 
   [data-reveal="in"] {
-    transition:
-      opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Live Board's last-move arrow (src/components/hero/live-board.tsx) —
