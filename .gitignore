@@ -63,3 +63,6 @@ next-env.d.ts
 
 # db-move scripts: copy timestamps (scripts/db-move/README.md)
 /scripts/db-move/state/
+
+# Local self-test screenshots and report (never committed)
+/selftest/

@@ -108,3 +108,5 @@ them off here as they're done.
 - Copy still says only year of birth is collected: src/app/privacy/page.tsx:45, registration-notice.tsx:115 (FAQ fixed by the Nov 2026 copy) (form now collects full date of birth).
 - [ ] npm audit (26 Oct): next (critical), zod, follow-redirects, source-map-js (high) — none from the photo-step packages; review upgrades.
 - [ ] Nov 2026 copy only replaced the classes-off wording: the CLASSES_ENABLED=true branches (home promise 3, FAQ 4, About pillar 4, classes page listings, layout.tsx default description) still use the old copy.
+- [ ] When online classes go live, restore the 'Coaching at every level' partner card (removed in the copy cleanup; see git history) and rebalance the grid.
+- [ ] When online classes go live, shorten the text on the live-classes version of /classes ('Online Tutoring & Classes') to match the new copy style.

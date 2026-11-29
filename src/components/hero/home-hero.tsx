@@ -6,11 +6,11 @@ import { registerLabel } from "@/lib/tournament-status";
 import { LiveBoard } from "./live-board";
 import { TournamentChip } from "./tournament-chip";
 
-// The three short points under the headline (approved copy, Nov 2026).
+// The three short points under the headline.
 const HERO_POINTS = [
-  "Participate in forthcoming Regional Invitational Tournaments and champion Nagarathar community.",
-  "The program is accessible across all skill tiers, with no prior rating requirement.",
-  "Comprehensive Online Masterclasses will be launched shortly.",
+  "Regional invitational tournaments for the Nagarathar community",
+  "Open to every skill level, no rating needed",
+  "Online masterclasses coming soon",
 ];
 
 /**

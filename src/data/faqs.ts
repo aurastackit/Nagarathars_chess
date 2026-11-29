@@ -4,15 +4,15 @@ import { CLASSES_ENABLED } from "@/lib/features";
 export const FAQS = [
   {
     q: "No rating? No problem.",
-    a: "Every event is open to unrated and first-time players. If you have a FIDE ID, you can add it - otherwise, just bring your passion.",
+    a: "Every event is open to unrated and first-time players. Have a FIDE ID? Adding it is optional.",
   },
   {
     q: "Is it really free?",
-    a: "Almost always. Most tournaments cost nothing to join, and any rare entry fee is shown clearly upfront - no surprises, ever.",
+    a: "Most tournaments are free. Any fee is shown clearly upfront.",
   },
   {
     q: "How do categories work?",
-    a: "Fair play built in. Enter your date of birth, and our system automatically places you in the right division (U-11, U-19, or Open/Senior) based on your birth year.",
+    a: "Enter your date of birth and you're placed in U-11, U-19 or Open/Senior automatically.",
   },
   CLASSES_ENABLED
     ? {
@@ -21,6 +21,6 @@ export const FAQS = [
       }
     : {
         q: "When do masterclasses launch?",
-        a: "From opening fundamentals to tournament-level tactics, our interactive online academy is coming soon. Secure early access on the waitlist today.",
+        a: "Soon. Join the waitlist for early access.",
       },
 ];

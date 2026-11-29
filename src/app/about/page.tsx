@@ -28,15 +28,15 @@ export const metadata: Metadata = pageMetadata({
 const PROMISES = [
   {
     title: "Where Every Grandmaster Begins",
-    body: "No rating required. Unlimited potential welcomed. Every tournament is intentionally curated to open the arena to unrated talent and debutants alongside seasoned competitors. Your journey starts at square one.",
+    body: "No rating required. Debutants and seasoned players play side by side.",
   },
   {
     title: "Integrity on Every Square",
-    body: "Transparent standards. Uncompromising fairness. From strict age-category classifications to verified registrations and real-time result publishing, we uphold the highest benchmarks of tournament ethics and operational rigor.",
+    body: "Age categories, verified registrations and published results.",
   },
   {
-    title: "Roots in the Community, Eyes on the Board",
-    body: "Play for pride. Compete for your community. Rooted in regional hubs and neighborhood venues, our events give players the chance to showcase their craft on home ground, surrounded and supported by the people who believe in them.",
+    title: "Rooted in Community",
+    body: "Local venues, home-ground support.",
   },
   CLASSES_ENABLED
     ? {
@@ -45,17 +45,15 @@ const PROMISES = [
       }
     : {
         title: "Masterclass Academy (Coming Soon)",
-        body: "Elite Mentorship, Accessible Everywhere. Precision thinking, taught by masters. Structured digital masterclasses spanning foundational mechanics to high-level positional play. Available soon in both interactive cohort workshops and focused 1-on-1 intensive sessions.",
+        body: "Group workshops and 1-on-1 sessions, from basics to advanced play.",
       },
 ];
 
 const STORY = [
-  "The Nagarathar Chess Championship was born from one belief - the royal game belongs to everyone.",
-  "No rating barriers. No prohibitive costs. No distance too far.",
-  "We built premier arenas for grassroots, unrated players of every generation - and masterclasses to carry their growth far beyond the final move.",
-  "This is a movement powered by its own community. Every venue secured, every registration verified, every event crafted - by dedicated volunteers who believe in the power of the board.",
-  "We don't just host tournaments. We cultivate minds. We build camaraderie. We create legacy.",
-  "This is chess, democratized.",
+  "The Nagarathar Chess Championship began with one belief: the royal game belongs to everyone.",
+  "No rating barriers. No high costs. No distance too far.",
+  "Every venue, every registration and every event is handled by volunteers who believe in the power of the board.",
+  "We don't just host tournaments. We build minds, friendships and legacy.",
 ];
 
 export default async function AboutPage() {
@@ -120,7 +118,7 @@ export default async function AboutPage() {
       <Section
         title="Board of Trustees"
         lead="The Custodians of the Vision"
-        subtitle="The stewards providing governance, strategic direction, and enduring support to make every move on the board possible."
+        subtitle="Providing governance, direction and support behind every event."
         align="left"
         className="bg-card"
       >
@@ -141,18 +139,12 @@ export default async function AboutPage() {
 
       <section className="bg-charcoal/5 py-14">
         <div className="mx-auto max-w-4xl px-4">
-          <h2 className="h2 text-charcoal">From Grassroots Foundations to State Arenas</h2>
+          <h2 className="h2 text-charcoal">From Grassroots to State Arenas</h2>
           <ul className="mt-4 list-disc space-y-3 pl-5 text-foreground/80">
             <li>
-              Our immediate mandate is universal access: ensuring every aspiring local player
-              experiences their inaugural tournament in a zero-barrier, cost-free, and high-caliber
-              competitive environment.
+              Today: Give every local player a first tournament that&apos;s free, fair and well run.
             </li>
-            <li>
-              Our horizon is competitive excellence: building the tactical acumen, systematic
-              coaching pipelines, and psychological resilience necessary to propel our finest
-              homegrown talents onto state podiums.
-            </li>
+            <li>Next: Build coaching pathways that take our best players to state podiums.</li>
           </ul>
         </div>
       </section>
@@ -162,7 +154,7 @@ export default async function AboutPage() {
         title="Your Move Awaits."
         subtitle={
           nextTournament
-            ? "Registrations are currently live for our next regional championship."
+            ? "Registrations are live for our next regional championship."
             : undefined
         }
       >
@@ -171,7 +163,7 @@ export default async function AboutPage() {
             href={nextTournament ? registerPath(nextTournament.slug) : "/tournaments"}
             surface="dark"
           >
-            Secure your seat at the board
+            Secure Your Seat
           </LinkButton>
           <LinkButton
             surface="dark"

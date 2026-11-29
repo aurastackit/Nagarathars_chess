@@ -51,13 +51,13 @@ const LOCKUP_COMMON = {
 const LOCKUP_DESKTOP = getImageProps({
   ...LOCKUP_COMMON,
   src: "/brand/lockup-horizontal.svg",
-  width: 149,
+  width: 141,
   height: 44,
 }).props;
 const LOCKUP_MOBILE = getImageProps({
   ...LOCKUP_COMMON,
   src: "/brand/lockup-compact.svg",
-  width: 153,
+  width: 162,
   height: 40,
 }).props;
 
@@ -84,10 +84,10 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close the mobile menu automatically if the viewport grows past the mobile breakpoint.
+  // Close the mobile menu automatically if the viewport grows past the menu breakpoint (lg).
   useEffect(() => {
     function onResize() {
-      if (window.innerWidth >= 640) setMenuOpen(false);
+      if (window.innerWidth >= 1024) setMenuOpen(false);
     }
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -148,11 +148,13 @@ export function SiteHeader() {
             : "border-transparent bg-background"
         }`}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        {/* Full nav from lg (1024px): logo + nav + button need ~910px, so below that
+            the hamburger menu is used instead of letting the row wrap or overflow. */}
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Link
             href="/"
             aria-label={HOME_LABEL}
-            className="flex items-center"
+            className="flex shrink-0 items-center"
             onClick={() => setMenuOpen(false)}
           >
             <picture>
@@ -165,12 +167,12 @@ export function SiteHeader() {
               <img
                 {...LOCKUP_MOBILE}
                 alt=""
-                className="h-10 w-[153px] object-contain md:h-11 md:w-[149px]"
+                className="h-10 w-[162px] object-contain md:h-11 md:w-[141px]"
               />
             </picture>
           </Link>
 
-          <nav className="hidden items-center gap-1 text-sm font-medium sm:flex">
+          <nav className="hidden items-center gap-1 text-sm font-medium lg:flex">
             {NAV.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
@@ -178,7 +180,7 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-full px-3.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal focus-visible:ring-offset-2 ${
+                  className={`whitespace-nowrap rounded-full px-3.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal focus-visible:ring-offset-2 ${
                     active
                       ? "bg-charcoal text-white shadow-sm"
                       : "text-foreground/70 hover:bg-charcoal/10 hover:text-charcoal"
@@ -191,12 +193,12 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <div className="hidden items-center gap-2 sm:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             {nextTournament === undefined ? (
               // Same size as the real button, so the nav doesn't move when it loads.
               <span
                 aria-hidden="true"
-                className={buttonClasses("primary", "md", "invisible rounded-full!")}
+                className={buttonClasses("primary", "md", "invisible whitespace-nowrap rounded-full!")}
               >
                 Register Now
               </span>
@@ -206,7 +208,7 @@ export function SiteHeader() {
                 className={buttonClasses(
                   nextTournament ? "primary" : "outline",
                   "md",
-                  "rounded-full!"
+                  "whitespace-nowrap rounded-full!"
                 )}
               >
                 {cta.label}
@@ -219,7 +221,7 @@ export function SiteHeader() {
             type="button"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal focus-visible:ring-offset-2 sm:hidden"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal focus-visible:ring-offset-2 lg:hidden"
             onClick={() => setMenuOpen((open) => !open)}
           >
             <span className="sr-only">Toggle menu</span>
@@ -247,7 +249,7 @@ export function SiteHeader() {
           role="dialog"
           aria-modal="true"
           aria-label="Site menu"
-          className="site-menu-overlay fixed inset-0 z-[60] flex flex-col bg-charcoal text-white sm:hidden"
+          className="site-menu-overlay fixed inset-0 z-[60] flex flex-col bg-charcoal text-white lg:hidden"
         >
           <div className="flex items-center justify-between px-4 py-3">
             <Link
@@ -259,10 +261,10 @@ export function SiteHeader() {
               <Image
                 src="/brand/lockup-compact-dark.svg"
                 alt=""
-                width={138}
+                width={146}
                 height={36}
                 unoptimized
-                className="h-9 w-[138px] object-contain"
+                className="h-9 w-[146px] object-contain"
               />
             </Link>
             <button

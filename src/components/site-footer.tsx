@@ -22,15 +22,14 @@ export function SiteFooter() {
           <Image
             src="/brand/lockup-horizontal-dark.svg"
             alt="Nagarathar's Chess Championship"
-            width={176}
+            width={167}
             height={52}
             unoptimized
-            className="h-[52px] w-[176px]"
+            className="h-[52px] w-[167px]"
           />
           <p className="mt-3 text-white/60">Think Ahead, Win Ahead.</p>
           <p className="mt-4 max-w-xs text-white/60">
-            Premier community chess - local tournaments today, online mastery tomorrow. Open to all
-            ages and skill levels. No rating required. Free to start.
+            Local tournaments today, online mastery tomorrow.
           </p>
         </div>
         <div>

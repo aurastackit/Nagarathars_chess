@@ -19,7 +19,8 @@ export function VignetteCard({
   title: string;
   /** Optional one-line summary between the title and the body. */
   lead?: string;
-  body: string;
+  /** Optional paragraph under the title (and lead). */
+  body?: string;
   vignette: ReactNode;
 }) {
   return (
@@ -32,7 +33,7 @@ export function VignetteCard({
         <p className="text-sm font-bold tabular-nums tracking-wider text-gold-ink">{kicker}</p>
         <h3 className="h3 mt-1 text-foreground">{title}</h3>
         {lead && <p className="mt-2 text-sm font-semibold text-charcoal/80">{lead}</p>}
-        <p className="text-small mt-2 text-muted">{body}</p>
+        {body && <p className="text-small mt-2 text-muted">{body}</p>}
       </div>
     </article>
   );

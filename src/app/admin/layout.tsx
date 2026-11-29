@@ -24,10 +24,10 @@ function AdminHeader({ children }: { children?: React.ReactNode }) {
           <Image
             src="/brand/lockup-horizontal.svg"
             alt="Nagarathar's Chess Championship"
-            width={135}
+            width={128}
             height={40}
             unoptimized
-            className="h-10 w-[135px] object-contain"
+            className="h-10 w-[128px] object-contain"
           />
           <span className="rounded bg-gold px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-charcoal">
             Admin

@@ -96,8 +96,8 @@ export function RegistrationGate({
           <Image
             src="/brand/lockup-horizontal.svg"
             alt="Nagarathar's Chess Championship"
-            width={406}
-            height={120}
+            width={315}
+            height={98}
             unoptimized
             className="mx-auto mb-4 h-10 w-auto sm:h-12"
           />
