@@ -3,7 +3,7 @@ frontend:
   phases:
     preBuild:
       commands:
-        - npm ci
+        - npm ci --onnxruntime-node-install-cuda=skip
         - npx prisma generate
         # Stop the deploy (the live site keeps running, the database untouched) if a unit test fails —
         # e.g. the wizard ↔ register API contract in src/lib/registration-payload.test.ts.
