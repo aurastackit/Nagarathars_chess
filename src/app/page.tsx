@@ -38,6 +38,8 @@ import { CLASSES_ENABLED } from "@/lib/features";
 import { faqJsonLd } from "@/lib/seo/structured-data";
 import { JsonLd } from "@/components/json-ld";
 import { FAQS } from "@/data/faqs";
+import { SPONSORED_TOURNAMENT_DATE, SPONSORED_TOURNAMENT_SLUG, sponsorsFor } from "@/data/sponsors";
+import { SponsorsSection } from "@/components/sponsors";
 import { EmptyTournaments } from "@/components/illustrations/empty-states";
 
 // Static, regenerated at most every minute or on demand after an admin
@@ -249,6 +251,8 @@ export default async function HomePage() {
   // band; sections that don't render (no gallery, no videos) don't take a turn.
   // Every section after the first is far below the fold, so it defers its
   // rendering work until it's near the viewport (.defer-render in globals.css).
+  const homeSponsors = sponsorsFor(SPONSORED_TOURNAMENT_SLUG);
+
   let band = 0;
   const nextBand = () => {
     const tone = band % 2 === 0 ? "bg-background" : "bg-card";
@@ -335,6 +339,10 @@ export default async function HomePage() {
           </div>
         )}
       </Section>
+
+      {homeSponsors && (
+        <SponsorsSection list={homeSponsors} date={SPONSORED_TOURNAMENT_DATE} className={nextBand()} />
+      )}
 
       {CLASSES_ENABLED && (
         <>

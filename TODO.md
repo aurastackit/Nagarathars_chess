@@ -109,3 +109,4 @@ them off here as they're done.
 - [ ] npm audit (26 Oct): next (critical), zod, follow-redirects, source-map-js (high) — none from the photo-step packages; review upgrades.
 - [ ] Nov 2026 copy only replaced the classes-off wording: the CLASSES_ENABLED=true branches (home promise 3, FAQ 4, About pillar 4, classes page listings, layout.tsx default description) still use the old copy.
 - [ ] When online classes go live, shorten the text on the live-classes version of /classes ('Online Tutoring & Classes') to match the new copy style.
+- [ ] The Home "Proudly Supported By" sponsors section (27 Dec 2026 tournament, src/data/sponsors.ts) has no end date: review it when the next tournament is announced.

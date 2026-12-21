@@ -31,6 +31,7 @@ import { RegistrationWizard } from "@/components/registration-wizard/registratio
 import { RegisterSlot, RegistrationFlow } from "@/components/registration-wizard/registration-flow";
 import { RegistrationNotice } from "@/components/registration-wizard/registration-notice";
 import { TournamentPlaceholder } from "@/components/illustrations/tournament-placeholder";
+import { TournamentSponsors } from "@/components/sponsors";
 
 // Rendered on every request so the seat count and registration status are
 // always current (Amplify never regenerates static snapshots; see the home page).
@@ -310,6 +311,9 @@ export default async function TournamentDetailPage({
               <VenueMap venue={tournament.venue} city={tournament.city} />
             </div>
           </section>
+
+          {/* Only tournaments with sponsors (src/data/sponsors.ts) show this row. */}
+          <TournamentSponsors slug={tournament.slug} />
 
           <section
             id="register"
