@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
-import { LinkButton, Card, Badge, Section, EmptyState } from "@/components/ui";
+import { LinkButton, Card, Badge, Section, SectionHeading, EmptyState } from "@/components/ui";
 import { Reveal } from "@/components/reveal";
 import { CountUp } from "@/components/count-up";
 import { getNextTournament } from "@/lib/next-tournament";
@@ -21,7 +21,7 @@ import { KnightIcon, PawnIcon, RookIcon, TrophyIcon } from "@/components/icons/c
 import { CategoryCard } from "@/components/category-card";
 import { AGE_CATEGORIES, type AgeCategoryValue } from "@/lib/age-category";
 import { HomeHero } from "@/components/hero/home-hero";
-import { VignetteCard } from "@/components/illustrations/vignettes/vignette-card";
+import { StepCard, VignetteCard } from "@/components/illustrations/vignettes/vignette-card";
 import { BrowseVignette } from "@/components/illustrations/how-it-works/browse-vignette";
 import { RegisterVignette } from "@/components/illustrations/how-it-works/register-vignette";
 import { PlayVignette } from "@/components/illustrations/how-it-works/play-vignette";
@@ -69,22 +69,31 @@ function ViewAll({ href }: { href: string }) {
   );
 }
 
-const PROMISES = [
+const PROMISES: { title: string; body: string; badge?: string }[] = [
   {
-    title: "Open to All",
-    body: "Unrated beginners and seasoned players welcome, from Under-11 to Senior.",
+    title: "Universal Entry Standards",
+    body: "Every tournament is intentionally designed to welcome unrated novices and emerging talents alongside seasoned competitors — eliminating all artificial barriers to entry.",
   },
   {
-    title: "Fair & Verified",
-    body: "Age-based brackets, and every registration checked before confirmation.",
+    title: "Integrity & Competitive Fairness",
+    body: "Every bracket operates under structured age classifications and strict entry guidelines. All registrations undergo individual verification prior to confirmation, ensuring absolute competitive integrity.",
   },
   {
-    title: "Free to Enter",
-    body: "Most events cost nothing to join.",
+    title: "Comprehensive Academy Curriculum",
+    badge: "Launching Soon",
+    body: "A progressive digital training syllabus — from foundational theory to master-level strategy — is currently in development.",
   },
   {
-    title: "Community-Led",
-    body: "Run by local volunteers at venues close to home.",
+    title: "Unrestricted Initial Access",
+    body: "To cultivate grassroots participation, premier events feature zero-cost registration — removing financial friction from your competitive debut.",
+  },
+  {
+    title: "Grounded in Community Leadership",
+    body: "Organised by dedicated local patrons and chess advocates, our circuits leverage accessible regional venues to keep high-calibre competition close to home.",
+  },
+  {
+    title: "Comprehensive Demographic Inclusivity",
+    body: "Structured divisions span from Under-11 through Senior (19+) brackets, calibrated automatically through birth-year verification for seamless bracket equity.",
   },
 ];
 
@@ -92,60 +101,80 @@ const STEPS = [
   {
     Vignette: BrowseVignette,
     title: "Explore the Circuit",
-    lead: "Dates, venues, formats and fees, all upfront.",
+    lead: "Navigate the circuit with full clarity on dates, venues, formats, and fees.",
+    body: "Discover the upcoming tournament calendar. Every schedule, venue, competitive format, and registration fee is presented with complete transparency — from the very outset.",
   },
   {
     Vignette: RegisterVignette,
-    title: "Register in Minutes",
-    lead: "Open to all. No rating or experience required.",
+    title: "Seamless Registration",
+    lead: "Join in minutes. Open to all - no rating, no experience required.",
+    body: "Create your entrant profile in minutes, and your age category is assigned automatically. No FIDE rating or prior tournament experience is required to enter.",
   },
   {
     Vignette: PlayVignette,
     title: "Compete & Advance",
-    lead: "Play, learn and improve with every game.",
+    lead: "Play, learn, and advance with every move.",
+    body: "Take your seat at the board, test your preparation against live opposition, and transform every game into measurable progress for the next round.",
   },
 ];
 
 // Marketing names for the age categories. The registration form, admin, emails
 // and ID cards keep the AGE_CATEGORIES labels.
-const CATEGORY_COPY: Record<AgeCategoryValue, { kicker: string; title: string; body: string }> = {
+const CATEGORY_COPY: Record<
+  AgeCategoryValue,
+  { title: string; age: string; subtitle: string; body: string }
+> = {
   under_11: {
-    kicker: "Ages 5–10",
-    title: "Under-11",
-    body: "A friendly first step into competitive chess.",
+    title: "Under-11 Division",
+    age: "Ages 5 – 10",
+    subtitle: "Cadet & Junior Entrants",
+    body: "A welcoming, well-structured introduction to formal competitive chess — designed to nurture confidence, discipline, and a lifelong love for the game in our youngest competitors.",
   },
   "11_to_18": {
-    kicker: "Ages 11–18",
-    title: "Under-19",
-    body: "For school players ready to test their skills.",
+    title: "Under-19 Division",
+    age: "Ages 11 – 18",
+    subtitle: "Youth & Scholastic Competitors",
+    body: "Tailored for developing scholastic players seeking to test their tactical proficiency and strategic acumen against peers of comparable standing.",
   },
   above_19: {
-    kicker: "Ages 19 & above",
-    title: "Open / Senior",
-    body: "For adults of every level, from first-timers to club players.",
+    title: "Open / Senior Division",
+    age: "Ages 19 & Above",
+    subtitle: "Adult & Advanced Competitors",
+    body: "Open to adult participants of all experience levels — from tournament debutants to seasoned club competitors.",
   },
 };
+
+const ELIGIBILITY_RULES = [
+  {
+    label: "Calendar-Year Classification",
+    text: "Age divisions are determined strictly by the participant's birth year relative to the calendar year of the tournament.",
+  },
+  {
+    label: "Automated Placement",
+    text: "Category assignment is applied automatically upon registration, based on verified player details.",
+  },
+];
 
 const BENEFITS = [
   {
     Vignette: FocusVignette,
-    title: "Focus",
-    body: "Stay sharp and shut out distractions.",
+    title: "Cognitive Focus & Attentional Stamina",
+    body: "Every tactical exchange demands absolute situational awareness. Consistent play conditions the mind to filter ambient distraction, reinforce operational discipline, and sustain high-fidelity focus across extended periods of cognitive demand.",
   },
   {
     Vignette: PlanningVignette,
-    title: "Foresight",
-    body: "Think several moves ahead before you act.",
+    title: "Long-Horizon Strategic Forecasting",
+    body: "Chess discourages reactive play in favour of multi-turn scenario modelling. Evaluating downstream implications before committing resources mirrors enterprise-level risk mitigation, project staging, and goal-directed capital allocation.",
   },
   {
     Vignette: PatienceVignette,
-    title: "Composure",
-    body: "Make clear decisions under the clock.",
+    title: "Composure & Analytical Poise Under Constraints",
+    body: "High-stakes tournament clocks and asymmetric board positions require players to balance urgency with precision. This discipline prevents cognitive panic, transforming volatile impulse into structured, rational decision analysis under acute pressure.",
   },
   {
     Vignette: ResilienceVignette,
-    title: "Resilience",
-    body: "Learn from every loss and come back stronger.",
+    title: "Reflective Iteration & Resilient Recovery",
+    body: "The post-game postmortem transforms an adverse outcome into empirical study. By systematically dissecting tactical errors without defensiveness, individuals cultivate intellectual humility, adaptive capacity, and an iterative mindset capable of absorbing strategic setbacks and returning stronger.",
   },
 ];
 
@@ -261,17 +290,20 @@ export default async function HomePage() {
       <Section
         eyebrow="GETTING STARTED"
         title={<DrawUnderline>Your Journey Begins Here</DrawUnderline>}
-        subtitle="Three steps. Zero barriers. One board."
+        subtitle="Three Steps - Zero Barriers - One Board."
         align="left"
         className={nextBand()}
       >
-        <div className="grid gap-6 md:grid-cols-3">
+        {/* One column up to lg (the descriptions are too long for three tablet columns).
+            From lg the cards share rows (subgrid in StepCard), so the dividers line up. */}
+        <div className="grid gap-6 lg:grid-cols-3 lg:gap-y-0">
           {STEPS.map((s, i) => (
-            <VignetteCard
+            <StepCard
               key={s.title}
               kicker={String(i + 1).padStart(2, "0")}
               title={s.title}
               lead={s.lead}
+              body={s.body}
               vignette={<s.Vignette />}
             />
           ))}
@@ -366,25 +398,29 @@ export default async function HomePage() {
       <Section
         eyebrow="ELIGIBILITY & AGE DIVISIONS"
         title="Fair play begins with fair pairing"
-        subtitle="Every player competes against peers in their own age group."
+        subtitle="To ensure fair, balanced, and competitive play, all tournament events are structured into age-defined categories, pairing participants against peers within their respective competitive bracket — ensuring meaningful progress and a true test of skill at every level."
         align="left"
         className={nextBand()}
       >
-        <div className="grid gap-6 md:grid-cols-3">
+        {/* One column up to lg; from lg the cards share rows (subgrid in CategoryCard). */}
+        <div className="grid gap-6 lg:grid-cols-3 lg:gap-y-0">
           {AGE_CATEGORIES.map((c) => (
-            <CategoryCard
-              key={c.value}
-              category={c.value}
-              kicker={CATEGORY_COPY[c.value].kicker}
-              title={CATEGORY_COPY[c.value].title}
-              body={CATEGORY_COPY[c.value].body}
-            />
+            <CategoryCard key={c.value} category={c.value} {...CATEGORY_COPY[c.value]} />
           ))}
         </div>
-        <p className="text-small mt-6 text-muted">
-          Your division is assigned automatically from your birth year, based on the
-          tournament&apos;s calendar year.
-        </p>
+        <div className="mt-8 rounded-lg border border-gold-ink/50 bg-background p-5 shadow-sm md:p-6">
+          <h3 className="font-display text-xl font-bold text-charcoal">
+            Determination of Age Eligibility
+          </h3>
+          <dl className="mt-4 grid gap-4 md:grid-cols-2 md:gap-8">
+            {ELIGIBILITY_RULES.map((r) => (
+              <div key={r.label}>
+                <dt className="font-semibold text-charcoal">{r.label}</dt>
+                <dd className="text-body mt-1 text-muted">{r.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </Section>
 
       {hallOfChampions.length > 0 && (
@@ -435,14 +471,33 @@ export default async function HomePage() {
         </Section>
       )}
 
-      <Section
-        eyebrow="WHY CHESS"
-        title={<DrawUnderline>More Than a Game</DrawUnderline>}
-        subtitle="Chess builds four skills that last a lifetime."
-        align="left"
-        className={nextBand()}
-      >
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Heading built here, not via Section's title: the intro is two paragraphs
+          in different styles, which Section's single subtitle can't take. */}
+      <Section className={nextBand()}>
+        {/* Wraps on phones and tablets: balanced lines, underline under the last one. */}
+        <SectionHeading
+          eyebrow="THE STRATEGIC ARCHITECTURE OF CHESS"
+          title={
+            <DrawUnderline multiline>Executive Capabilities Cultivated on the Board</DrawUnderline>
+          }
+          align="left"
+          className="text-balance"
+        />
+        {/* max-w in em: about 75 characters a line at each paragraph's own size.
+            mt-5 leaves room for the heading's underline, which hangs below the h2. */}
+        <p className="mt-5 max-w-[37em] text-lg leading-[1.6] text-charcoal">
+          Chess is not merely a game. It is a training ground for focus, foresight, composure, and
+          resilience — the four executive capabilities that define leadership on and off the
+          board.
+        </p>
+        <p className="mt-4 max-w-[37em] text-base leading-[1.6] text-muted">
+          Chess is a dynamic crucible for cognitive discipline, decision-making architecture, and
+          emotional intelligence. Across every stage of professional development and early
+          education, structured engagement with the game cultivates four foundational executive
+          competencies:
+        </p>
+        {/* 2 × 2 from md (the text is too long for four columns); one column on phones. */}
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
           {BENEFITS.map((b, i) => (
             <VignetteCard
               key={b.title}
@@ -455,20 +510,45 @@ export default async function HomePage() {
         </div>
       </Section>
 
-      <Section
-        title="Open to All. Built on Integrity. Rooted in Community."
-        align="left"
-        className={nextBand()}
-      >
-        {/* Four cards: 2×2 from sm up, one column on phones. */}
-        <div className="grid gap-6 sm:grid-cols-2">
-          {PROMISES.map((p) => (
-            <Card key={p.title} className="h-full p-5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold/10 text-gold-ink">
-                ✓
-              </span>
-              <h3 className="h3 mt-3 text-foreground">{p.title}</h3>
-              <p className="text-small mt-2 text-muted">{p.body}</p>
+      {/* Heading built here, not via Section's title: the intro, a sub-heading and a
+          second paragraph sit between the heading and the boxes. Outline: h2 → h3 → h4. */}
+      <Section className={nextBand()}>
+        <SectionHeading
+          eyebrow="WHY PARTNER WITH US?"
+          title="Open to All. Built on Integrity. Rooted in Community."
+          align="left"
+        />
+        {/* max-w in em: about 75 characters a line at each paragraph's own size
+            (35em here: this text's shorter words fit more characters a line). */}
+        <p className="mt-3 max-w-[35em] text-lg leading-[1.6] text-charcoal">
+          Just fair competition, verified brackets, world-class training on the way, and
+          high-calibre chess — right in your neighbourhood.
+        </p>
+        <h3 className="mt-8 font-display text-xl font-bold leading-snug text-charcoal sm:text-2xl">
+          From First Move to Mastery — We Are With You
+        </h3>
+        <p className="mt-2 max-w-[35em] text-base leading-[1.6] text-muted">
+          Regardless of your starting point, our mission is built on democratising competitive
+          chess and fostering excellence at every level.
+        </p>
+        {/* Six boxes: 3 × 2 from lg, 2 columns on tablets, one on phones. */}
+        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {PROMISES.map((p, i) => (
+            <Card key={p.title} className="h-full p-5 lg:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-gold/10 text-sm font-bold tabular-nums text-gold-ink">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                {p.badge && (
+                  // Same pill as the header's "Soon" tag (SoonPill in site-header.tsx),
+                  // in its solid gold variant: the pale one is under 4.5:1 contrast.
+                  <span className="inline-block rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide text-charcoal">
+                    {p.badge}
+                  </span>
+                )}
+              </div>
+              <h4 className="h3 mt-3 text-foreground">{p.title}</h4>
+              <p className="mt-2 text-[15px] leading-[1.6] text-muted">{p.body}</p>
             </Card>
           ))}
         </div>
@@ -505,7 +585,24 @@ export default async function HomePage() {
 
       <Section title="Frequently Asked Questions" align="left" className={nextBand()}>
         <JsonLd data={faqJsonLd(FAQS)} />
-        <FaqAccordion items={FAQS} />
+        {/* On the page only (the JSON-LD keeps plain text): questions are numbered, and
+            "U-11" / "U-19" (answer 3) never split across lines. A no-wrap span, not a
+            non-breaking hyphen (U+2011): Inter has no U+2011 glyph, so it would render
+            shorter, from a fallback font. */}
+        <FaqAccordion
+          items={FAQS.map((f, i) => ({
+            q: `${i + 1}. ${f.q}`,
+            a: f.a.split(/(U-\d+)/).map((part, j) =>
+              /^U-\d+$/.test(part) ? (
+                <span key={j} className="whitespace-nowrap">
+                  {part}
+                </span>
+              ) : (
+                part
+              )
+            ),
+          }))}
+        />
       </Section>
 
       <Section className={nextBand()}>
@@ -515,8 +612,8 @@ export default async function HomePage() {
           </p>
           <h2 className="h2 mt-2 text-charcoal">Every Grandmaster started unrated.</h2>
           <p className="text-body mt-4 text-muted">
-            Competitive chess for everyone: community-driven, free to enter and welcoming from the
-            first move.
+            We make competitive chess accessible to everyone: community-driven, free to enter, and
+            welcoming from move one.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <LinkButton href="/about">Read Our Story</LinkButton>
@@ -546,7 +643,9 @@ export default async function HomePage() {
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="h2">Ready to Play?</h2>
           <p className="text-body mt-4 text-white/75">
-            Registration is free, fast and open to all skill levels.
+            Your move. Your moment. Claim your seat at the board.
+            <br />
+            Registration is free, fast, and open to all skill levels.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <LinkButton href="/tournaments" surface="dark">

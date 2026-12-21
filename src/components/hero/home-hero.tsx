@@ -6,11 +6,11 @@ import { registerLabel } from "@/lib/tournament-status";
 import { LiveBoard } from "./live-board";
 import { TournamentChip } from "./tournament-chip";
 
-// The three short points under the headline.
+// The three points under the buttons.
 const HERO_POINTS = [
-  "Regional invitational tournaments for the Nagarathar community",
-  "Open to every skill level, no rating needed",
-  "Online masterclasses coming soon",
+  "Participate in forthcoming Regional Invitational Tournaments and champion the Nagarathar community.",
+  "The program is accessible across all skill tiers, with no prior rating requirement.",
+  "Comprehensive Online Masterclasses will be launched shortly.",
 ];
 
 /**
@@ -108,12 +108,13 @@ export function HomeHero({
                 }
                 style={{ animationDelay: "300ms" }}
               >
+                {/* Text in its own box, so a wrapped line starts under the text, not the tick. */}
                 {HERO_POINTS.map((point) => (
-                  <span key={point} className="inline-flex items-start gap-1.5">
-                    <span className="text-gold-ink" aria-hidden="true">
+                  <span key={point} className="flex items-start gap-1.5">
+                    <span className="flex-none text-gold-ink" aria-hidden="true">
                       ✓
-                    </span>{" "}
-                    {point}
+                    </span>
+                    <span className="min-w-0">{point}</span>
                   </span>
                 ))}
               </div>

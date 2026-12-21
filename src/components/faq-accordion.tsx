@@ -1,10 +1,13 @@
+import type { ReactNode } from "react";
+
 /**
  * FAQ as an accordion built on native <details>/<summary>: opens and closes
  * without JavaScript, works with Enter/Space, and screen readers announce each
  * question as an expandable control. The first answer starts open. Answers stay
- * in the page, so the FAQPage JSON-LD still matches what's shown.
+ * in the page, so the FAQPage JSON-LD still matches what's shown. An answer may
+ * carry inline markup (e.g. a no-wrap span), so it's a ReactNode.
  */
-export function FaqAccordion({ items }: { items: { q: string; a: string }[] }) {
+export function FaqAccordion({ items }: { items: { q: string; a: ReactNode }[] }) {
   return (
     <div className="max-w-3xl divide-y divide-border rounded-lg border border-border bg-card">
       {items.map((f, i) => (
