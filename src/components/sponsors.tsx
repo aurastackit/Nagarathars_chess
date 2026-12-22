@@ -58,7 +58,7 @@ const TIERS: {
     item: "w-[calc(50%-0.5rem)] sm:w-[calc(50%-0.75rem)] md:w-[calc((100%-3rem)/3)]",
   },
   {
-    levels: ["Bronze I", "Bronze II"],
+    levels: ["Bronze I", "Bronze II", "Bronze III"],
     areaHeight: 80,
     list: "flex flex-wrap justify-center gap-4 sm:gap-6",
     item: "w-[calc(50%-0.5rem)] sm:w-[calc(50%-0.75rem)] md:w-[calc((100%-3rem)/3)]",
@@ -126,13 +126,13 @@ export function TournamentSponsors({ slug }: { slug: string }) {
   return (
     <section className="mt-10">
       <h2 className="h3 text-charcoal">Our Sponsors</h2>
-      {/* Three per row on phones (a lone last logo moves to the middle column), four on
-          tablets, one row of seven from lg. */}
-      <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7 [&>li:last-child:nth-child(3n+1)]:col-start-2 sm:[&>li:last-child:nth-child(3n+1)]:col-start-auto">
+      {/* Three per row on phones (a short last row is centred), four per row from sm. Eight in
+          one row would squeeze the wide logos to about 28px tall in the 864px column. */}
+      <ul className="mt-4 flex flex-wrap justify-center gap-3">
         {list.sponsors.map((s) => (
           <li
             key={s.level}
-            className="flex flex-col items-center rounded-lg border border-border bg-white px-2 py-3 text-center shadow-sm"
+            className="flex w-[calc((100%-1.5rem)/3)] flex-col items-center rounded-lg border border-border bg-white px-2 py-3 text-center shadow-sm sm:w-[calc((100%-2.25rem)/4)]"
           >
             <SponsorLogo sponsor={s} areaHeight={48} />
             <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-gold-ink">{s.level}</p>

@@ -18,6 +18,7 @@ test("27 Dec 2026 sponsors appear in level order", () => {
       ["Silver", "MPN"],
       ["Bronze I", "Murugan Builders"],
       ["Bronze II", "Moon Staar"],
+      ["Bronze III", "MM Engineering"],
     ]
   );
 });

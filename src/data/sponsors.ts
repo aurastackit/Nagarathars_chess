@@ -12,7 +12,8 @@ export type SponsorLevel =
   | "Ruby"
   | "Silver"
   | "Bronze I"
-  | "Bronze II";
+  | "Bronze II"
+  | "Bronze III";
 
 export type Sponsor = {
   name: string;
@@ -89,6 +90,12 @@ const SPONSORS_BY_TOURNAMENT: Record<string, SponsorList> = {
         level: "Bronze II",
         logo: { src: "/sponsors/moon-staar.png", width: 900, height: 458 },
         alt: "Moon Staar, Bronze II sponsor",
+      },
+      {
+        name: "MM Engineering",
+        level: "Bronze III",
+        logo: { src: "/sponsors/mm-engineering.png", width: 900, height: 897 },
+        alt: "MM Engineering, Bronze III sponsor",
       },
     ],
   },
