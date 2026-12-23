@@ -92,10 +92,12 @@ const SPONSORS_BY_TOURNAMENT: Record<string, SponsorList> = {
         alt: "Moon Staar, Bronze II sponsor",
       },
       {
-        name: "MM Engineering",
+        name: "Nandhu Airflow Engineering Company",
         level: "Bronze III",
-        logo: { src: "/sponsors/mm-engineering.png", width: 900, height: 897 },
-        alt: "MM Engineering, Bronze III sponsor",
+        logo: { src: "/sponsors/nandhu-airflow.png", width: 333, height: 96 },
+        alt: "Nandhu Airflow Engineering Company, Bronze III sponsor",
+        // A wide, small file: 66px tall keeps it at most 229px wide on the Home page.
+        maxLogoHeight: 66,
       },
     ],
   },
