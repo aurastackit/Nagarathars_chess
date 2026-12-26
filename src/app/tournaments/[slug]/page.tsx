@@ -32,6 +32,7 @@ import { RegisterSlot, RegistrationFlow } from "@/components/registration-wizard
 import { RegistrationNotice } from "@/components/registration-wizard/registration-notice";
 import { TournamentPlaceholder } from "@/components/illustrations/tournament-placeholder";
 import { TournamentSponsors } from "@/components/sponsors";
+import { resultLinksFor } from "@/data/result-links";
 
 // Rendered on every request so the seat count and registration status are
 // always current (Amplify never regenerates static snapshots; see the home page).
@@ -91,6 +92,7 @@ export default async function TournamentDetailPage({
   const seatsPct = tournament.maxParticipants
     ? Math.min(100, Math.round((seatsUsed / tournament.maxParticipants) * 100))
     : null;
+  const resultLinks = resultLinksFor(tournament.slug);
 
   const timeline = [
     { label: "Registration closes", date: tournament.registrationDeadline },
@@ -314,6 +316,28 @@ export default async function TournamentDetailPage({
 
           {/* Only tournaments with sponsors (src/data/sponsors.ts) show this row. */}
           <TournamentSponsors slug={tournament.slug} />
+
+          {/* Only tournaments with result links (src/data/result-links.ts) show this section. */}
+          {resultLinks && (
+            <section className="mt-10">
+              <h2 className="h3 text-charcoal">Results</h2>
+              {/* One left-aligned row from sm; stacked full width on phones. */}
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                {resultLinks.map((link) => (
+                  <a
+                    key={link.url}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClasses("outline", "md")}
+                  >
+                    {link.label}
+                    <span className="sr-only"> results (opens in a new tab)</span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section
             id="register"
