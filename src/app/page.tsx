@@ -5,7 +5,7 @@ import { LinkButton, Card, Badge, Section, SectionHeading, EmptyState } from "@/
 import { Reveal } from "@/components/reveal";
 import { CountUp } from "@/components/count-up";
 import { getNextTournament } from "@/lib/next-tournament";
-import { timeUntilEndOfDayIST } from "@/lib/countdown-format";
+import { timeUntilRegistrationCloses } from "@/lib/countdown-format";
 import { LISTED_STATUSES, SEATS_TAKEN_COUNT } from "@/lib/tournament-status";
 import { todayIST } from "@/lib/datetime";
 import { getTournamentStats } from "@/lib/tournament-stats";
@@ -218,7 +218,7 @@ export default async function HomePage() {
       getHallOfChampions(),
     ]);
   const nextTournamentTimeLeft = nextTournament
-    ? timeUntilEndOfDayIST(nextTournament.registrationDeadline)
+    ? timeUntilRegistrationCloses(nextTournament)
     : null;
 
   const classes = allClasses.slice(0, 3);
@@ -329,7 +329,7 @@ export default async function HomePage() {
           // A single upcoming tournament gets the full width instead of one small card.
           <FeaturedTournamentCard
             tournament={tournaments[0]}
-            timeLeft={timeUntilEndOfDayIST(tournaments[0].registrationDeadline)}
+            timeLeft={timeUntilRegistrationCloses(tournaments[0])}
           />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

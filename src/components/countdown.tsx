@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { getTimeLeft, type TimeLeft } from "@/lib/countdown-format";
-import { endOfDayIST } from "@/lib/datetime";
 
 export function Countdown({
   target,
@@ -10,6 +9,7 @@ export function Countdown({
   compact = false,
   boxes = false,
 }: {
+  /** The exact instant registration closes (ISO), from registrationClosesAt. */
   target: string;
   /**
    * Computed server-side from the same `now` used to render this HTML —
@@ -26,7 +26,7 @@ export function Countdown({
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(initialTimeLeft);
 
   useEffect(() => {
-    const targetDate = endOfDayIST(target).getTime();
+    const targetDate = new Date(target).getTime();
     function update() {
       setTimeLeft(getTimeLeft(targetDate - Date.now()));
     }

@@ -110,3 +110,4 @@ them off here as they're done.
 - [ ] Nov 2026 copy only replaced the classes-off wording: the CLASSES_ENABLED=true branches (home promise 3, FAQ 4, About pillar 4, classes page listings, layout.tsx default description) still use the old copy.
 - [ ] When online classes go live, shorten the text on the live-classes version of /classes ('Online Tutoring & Classes') to match the new copy style.
 - [ ] The Home "Proudly Supported By" sponsors section (27 Dec 2026 tournament, src/data/sponsors.ts) has no end date: review it when the next tournament is announced.
+- [ ] Remove the one-off registration closing time for the 27 Dec 2026 championship (src/lib/registration-close.ts, closes 27 Dec 2026 11:00 AM IST) after 27 Dec 2026: empty CLOSE_OVERRIDES; the Register card and notice text go with it.

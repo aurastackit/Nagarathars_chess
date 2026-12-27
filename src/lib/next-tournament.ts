@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
-import { endOfDayIST } from "@/lib/datetime";
+import { REGISTRATION_OVERRIDE_SLUGS, registrationClosesAt } from "@/lib/registration-close";
 
 /**
  * The next published tournament with registration still open. Wrapped in
@@ -25,17 +25,21 @@ export const getNextTournament = cache(async () => {
   const now = new Date();
   // Loose DB-level filter (deadlines are midnight UTC of the chosen date,
   // so anything from "yesterday" on might still have a future end-of-day-IST
-  // cutoff) — the precise endOfDayIST check runs in JS below.
+  // cutoff) — the precise check (registrationClosesAt) runs in JS below.
   const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const candidates = await prisma.tournament.findMany({
-    where: { status: "published", registrationDeadline: { gt: since } },
+    where: {
+      status: "published",
+      // Plus any tournament with a one-off closing time (lib/registration-close).
+      OR: [{ registrationDeadline: { gt: since } }, { slug: { in: REGISTRATION_OVERRIDE_SLUGS } }],
+    },
     orderBy: { registrationDeadline: "asc" },
     take: 10,
   });
   return (
     candidates.find(
       (t) =>
-        !isTestContent(t.title) && endOfDayIST(t.registrationDeadline) > now
+        !isTestContent(t.title) && registrationClosesAt(t) > now
     ) ?? null
   );
 });

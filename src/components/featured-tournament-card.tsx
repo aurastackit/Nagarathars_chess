@@ -10,6 +10,7 @@ import { formatDateRange } from "@/lib/format";
 import { capitalizeWords } from "@/lib/text";
 import { registerPath } from "@/lib/registration-flow";
 import { canRegisterFor, registerLabel } from "@/lib/tournament-status";
+import { registrationClosesAt } from "@/lib/registration-close";
 import type { TimeLeft } from "@/lib/countdown-format";
 
 /**
@@ -71,7 +72,7 @@ export function FeaturedTournamentCard({
               Registration closes in
             </p>
             <Countdown
-              target={t.registrationDeadline.toISOString()}
+              target={registrationClosesAt(t).toISOString()}
               initialTimeLeft={timeLeft}
               boxes
             />

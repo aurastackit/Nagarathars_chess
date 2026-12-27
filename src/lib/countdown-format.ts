@@ -1,4 +1,4 @@
-import { endOfDayIST } from "@/lib/datetime";
+import { registrationClosesAt } from "@/lib/registration-close";
 
 /**
  * Shared by the server (to compute an initial value that matches what the
@@ -33,7 +33,10 @@ export function formatCompact(diffMs: number): string | null {
  * their render body (the call still happens once per request, same as
  * before — this only changes where it's written).
  */
-export function timeUntilEndOfDayIST(deadline: Date | string): TimeLeft {
-  return getTimeLeft(endOfDayIST(deadline).getTime() - Date.now());
+export function timeUntilRegistrationCloses(tournament: {
+  slug?: string;
+  registrationDeadline: Date | string;
+}): TimeLeft {
+  return getTimeLeft(registrationClosesAt(tournament).getTime() - Date.now());
 }
 

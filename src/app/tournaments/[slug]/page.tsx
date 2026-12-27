@@ -33,6 +33,7 @@ import { RegistrationNotice } from "@/components/registration-wizard/registratio
 import { TournamentPlaceholder } from "@/components/illustrations/tournament-placeholder";
 import { TournamentSponsors } from "@/components/sponsors";
 import { resultLinksFor } from "@/data/result-links";
+import { registrationCloseOverride } from "@/lib/registration-close";
 
 // Rendered on every request so the seat count and registration status are
 // always current (Amplify never regenerates static snapshots; see the home page).
@@ -93,9 +94,15 @@ export default async function TournamentDetailPage({
     ? Math.min(100, Math.round((seatsUsed / tournament.maxParticipants) * 100))
     : null;
   const resultLinks = resultLinksFor(tournament.slug);
+  // One-off closing time for this tournament, if any (lib/registration-close; remove after 27 Dec 2026).
+  const closeOverride = registrationCloseOverride(tournament.slug);
 
   const timeline = [
-    { label: "Registration closes", date: tournament.registrationDeadline },
+    {
+      label: "Registration closes",
+      date: closeOverride?.closesAt ?? tournament.registrationDeadline,
+      text: closeOverride?.label,
+    },
     { label: "Tournament begins", date: tournament.startDate },
     { label: "Tournament ends", date: tournament.endDate },
   ].filter((step, i, arr) => i === 0 || step.date.getTime() !== arr[i - 1].date.getTime());
@@ -189,7 +196,9 @@ export default async function TournamentDetailPage({
             </div>
             <div>
               <dt className="text-foreground/50">Registration closes</dt>
-              <dd className="font-medium">{formatDate(tournament.registrationDeadline)}</dd>
+              <dd className="font-medium">
+                {closeOverride ? closeOverride.label : formatDate(tournament.registrationDeadline)}
+              </dd>
             </div>
             {tournament.timeControl && (
               <div>
@@ -282,7 +291,7 @@ export default async function TournamentDetailPage({
                     >
                       {step.label}
                     </p>
-                    <p className="text-small text-muted">{formatDate(step.date)}</p>
+                    <p className="text-small text-muted">{step.text ?? formatDate(step.date)}</p>
                   </li>
                 );
               })}
@@ -354,11 +363,16 @@ export default async function TournamentDetailPage({
                 <p className="mt-1 text-small text-muted">
                   {status === "completed"
                     ? "Check our other tournaments to find your next event."
-                    : `Registration closed on ${formatDate(tournament.registrationDeadline)}.`}
+                    : closeOverride
+                      ? `Registration closed on ${closeOverride.label}.`
+                      : `Registration closed on ${formatDate(tournament.registrationDeadline)}.`}
                 </p>
               </div>
             ) : (
               <div className="mt-4">
+                {closeOverride && (
+                  <p className="mb-4 text-sm font-semibold text-gold-ink">{closeOverride.openText}</p>
+                )}
                 <RegisterSlot>
                   <RegistrationWizard
                     tournamentSlug={tournament.slug}

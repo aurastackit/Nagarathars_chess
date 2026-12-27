@@ -4,6 +4,7 @@ import { B, BULLETS, PANEL, PANEL_TITLE } from "@/components/registration-wizard
 import { RegistrationEventCard } from "@/components/registration-wizard/registration-event-card";
 import { AGE_CATEGORIES, ageRangeLabel } from "@/lib/age-category";
 import { formatDate } from "@/lib/format";
+import { registrationCloseOverride } from "@/lib/registration-close";
 import { REGISTRATION_STEPS } from "@/lib/registration-schema";
 import { SITE_URL } from "@/lib/site";
 import { SUPPORT_CONTACTS } from "@/lib/support-contacts";
@@ -31,6 +32,8 @@ export function RegistrationNotice({
     registrationDeadline: Date;
   };
 }) {
+  // One-off closing time for this tournament, if any (lib/registration-close; remove after 27 Dec 2026).
+  const closeOverride = registrationCloseOverride(tournament.slug);
   return (
     <>
       <section className={PANEL}>
@@ -38,6 +41,11 @@ export function RegistrationNotice({
           <div>
             <h3 className={PANEL_TITLE}>Note</h3>
             <ul className={BULLETS}>
+              {closeOverride && (
+                <li>
+                  <B>{closeOverride.openText}</B>
+                </li>
+              )}
               <li>
                 Players must register with a <B>valid email</B> and verify using OTP
               </li>
@@ -65,7 +73,8 @@ export function RegistrationNotice({
               </li>
               <li>
                 Forms must be submitted on or before{" "}
-                <B>{formatDate(tournament.registrationDeadline)}</B> to be eligible for the
+                <B>{closeOverride ? closeOverride.label : formatDate(tournament.registrationDeadline)}</B>{" "}
+                to be eligible for the
                 tournament
               </li>
             </ol>

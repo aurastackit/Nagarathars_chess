@@ -14,7 +14,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { isHoneypotTriggered } from "@/lib/honeypot";
 import { EMAIL_VERIFICATION_VALIDITY_MS } from "@/lib/otp";
 import { isRazorpayConfigured } from "@/lib/razorpay";
-import { endOfDayIST } from "@/lib/datetime";
+import { isRegistrationClosed } from "@/lib/registration-close";
 import { revalidateTournamentSeats } from "@/lib/revalidate-public";
 import { isReadOnly, readOnlyResponse } from "@/lib/read-only";
 import { alertRegistrationFailure } from "@/lib/registration-alert";
@@ -82,7 +82,8 @@ async function register(slug: string, body: unknown) {
   if (!tournament || !isRegistrableStatus(tournament.status)) {
     return unexpected(404, "Tournament not found", slug);
   }
-  if (new Date() > endOfDayIST(tournament.registrationDeadline)) {
+  // 23:59:59 IST on the deadline date, or a one-off closing time (lib/registration-close).
+  if (isRegistrationClosed(tournament)) {
     return NextResponse.json(
       { error: "Registration is closed for this tournament" },
       { status: 400 }

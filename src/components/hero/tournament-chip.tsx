@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Countdown } from "@/components/countdown";
 import { LinkButton } from "@/components/ui";
 import { registerPath } from "@/lib/registration-flow";
+import { registrationClosesAt } from "@/lib/registration-close";
 import { capitalizeWords } from "@/lib/text";
 import type { TimeLeft } from "@/lib/countdown-format";
 
@@ -96,7 +97,7 @@ export function TournamentChip({
           Registration closes in
         </p>
         <Countdown
-          target={tournament.registrationDeadline.toISOString()}
+          target={registrationClosesAt(tournament).toISOString()}
           initialTimeLeft={timeLeft}
           boxes
         />

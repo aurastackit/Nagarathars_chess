@@ -1,4 +1,5 @@
 import { endOfDayIST } from "@/lib/datetime";
+import { registrationClosesAt } from "@/lib/registration-close";
 import { SEAT_HOLDING_STATUSES } from "@/lib/registration-status";
 
 // Which registrations take a seat is defined with the status rules.
@@ -20,12 +21,13 @@ const CLOSING_SOON_WINDOW_MS = 72 * 60 * 60 * 1000;
  * admin `status` field (draft/published/etc), which governs visibility.
  */
 export function getTournamentStatus(
-  tournament: { endDate: Date; registrationDeadline: Date },
+  tournament: { slug?: string; endDate: Date; registrationDeadline: Date },
   now: Date = new Date()
 ): TournamentStatus {
   // endDate is midnight UTC of the last day: the event is on until that day ends in India.
   if (endOfDayIST(tournament.endDate) < now) return "completed";
-  const deadline = endOfDayIST(tournament.registrationDeadline);
+  // 23:59:59 IST on the deadline date, or a one-off closing time (lib/registration-close).
+  const deadline = registrationClosesAt(tournament);
   if (deadline < now) return "closed";
   if (deadline.getTime() - now.getTime() <= CLOSING_SOON_WINDOW_MS) {
     return "closing-soon";
@@ -51,7 +53,7 @@ export const isRegistrableStatus = (status: string) => status === "published" ||
  * or unlisted (admin visibility) and not yet closed or finished (dates).
  */
 export function canRegisterFor(
-  tournament: { status: string; endDate: Date; registrationDeadline: Date },
+  tournament: { slug?: string; status: string; endDate: Date; registrationDeadline: Date },
   now: Date = new Date()
 ) {
   if (!isRegistrableStatus(tournament.status)) return false;

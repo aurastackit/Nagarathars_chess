@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ClockIcon } from "@/components/icons/misc";
 import { formatCompact } from "@/lib/countdown-format";
-import { endOfDayIST } from "@/lib/datetime";
+import { registrationClosesAt } from "@/lib/registration-close";
 import { registerPath } from "@/lib/registration-flow";
 import { capitalizeWords } from "@/lib/text";
 import type { NextTournamentInfo, NextTournamentState } from "@/lib/use-next-tournament";
@@ -62,19 +62,20 @@ export function AnnouncementBar({
   readOnly?: boolean;
 }) {
   const [label, setLabel] = useState<string | null>(null);
-  const deadline = tournament?.registrationDeadline;
+  // 23:59:59 IST on the deadline date, or a one-off closing time (lib/registration-close).
+  const closesAt = tournament ? registrationClosesAt(tournament).getTime() : null;
   const items = tournament && label ? tickerItems(tournament, label) : [];
 
   useEffect(() => {
-    if (!deadline) return;
-    const target = endOfDayIST(deadline).getTime();
+    if (closesAt === null) return;
+    const target = closesAt;
     function update() {
       setLabel(formatCompact(target - Date.now()));
     }
     update();
     const id = setInterval(update, 30000);
     return () => clearInterval(id);
-  }, [deadline]);
+  }, [closesAt]);
 
   return (
     <div className="bg-gold text-charcoal">
